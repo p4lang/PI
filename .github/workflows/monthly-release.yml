@@ -7,8 +7,8 @@ name: Monthly Release
 on:
   workflow_dispatch:
   schedule:
-    # Temporarily change day-of-month to 12 in order to test a change sooner than next month
-    - cron: "17 12 12 * *" # At 12:17 on day-of-month 1 (avoid top-of-hour load)
+    # Temporarily change day-of-month to 2 in order to get a release in 2026-Dec soon
+    - cron: "17 12 2 * *" # At 12:17 on day-of-month 1 (avoid top-of-hour load)
 
 permissions:
   contents: write
