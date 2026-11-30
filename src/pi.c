@@ -184,6 +184,9 @@ void pi_create_device_config(pi_dev_id_t dev_id) {
 
 pi_status_t pi_assign_device(pi_dev_id_t dev_id, const pi_p4info_t *p4info,
                              pi_assign_extra_t *extra) {
+  // targets expect a valid end_of_extras-terminated array
+  pi_assign_extra_t no_extras[1] = {{1, NULL, NULL}};
+  if (!extra) extra = no_extras;
   pi_device_lock();
   if (device_map_exists(&device_map, dev_id)) {
     pi_device_unlock();
@@ -207,6 +210,9 @@ pi_status_t pi_update_device_start(pi_dev_id_t dev_id,
                                    const pi_p4info_t *p4info,
                                    const char *device_data,
                                    size_t device_data_size) {
+  // an unassigned device has no device info, so this would crash on update
+  if (!pi_is_device_assigned(dev_id)) return PI_STATUS_DEV_NOT_ASSIGNED;
+
   pi_status_t status =
       _pi_update_device_start(dev_id, p4info, device_data, device_data_size);
   if (status == PI_STATUS_SUCCESS) {
@@ -219,6 +225,8 @@ pi_status_t pi_update_device_start(pi_dev_id_t dev_id,
 }
 
 pi_status_t pi_update_device_end(pi_dev_id_t dev_id) {
+  if (!pi_is_device_assigned(dev_id)) return PI_STATUS_DEV_NOT_ASSIGNED;
+
   return _pi_update_device_end(dev_id);
 }
 
@@ -343,6 +351,10 @@ bool pi_is_meter_id(pi_p4_id_t id) { return PI_GET_TYPE_ID(id) == PI_METER_ID; }
 
 bool pi_is_direct_meter_id(pi_p4_id_t id) {
   return PI_GET_TYPE_ID(id) == PI_DIRECT_METER_ID;
+}
+
+bool pi_is_register_id(pi_p4_id_t id) {
+  return PI_GET_TYPE_ID(id) == PI_REGISTER_ID;
 }
 
 pi_status_t pi_direct_res_register(pi_res_type_id_t res_type,

@@ -505,6 +505,11 @@ static vector_t *extract_from_pipelines(reader_state_t *state, cJSON *root,
     if (pre_reserve_ids(state, res_type, entries) != PI_STATUS_SUCCESS) {
       return NULL;
     }
+    if (!entries) {
+      vector_destroy(res_vec);
+      return NULL;
+    }
+    pre_reserve_ids(state, res_type, entries);
     cJSON_ArrayForEach(entry, entries) {
       vector_push_back(res_vec, (void *)&entry);
     }
@@ -824,6 +829,45 @@ static pi_status_t read_meters(reader_state_t *state, cJSON *root,
   return PI_STATUS_SUCCESS;
 }
 
+static pi_status_t read_registers(reader_state_t *state, cJSON *root,
+                                  pi_p4info_t *p4info) {
+  assert(root);
+  cJSON *registers = cJSON_GetObjectItem(root, "register_arrays");
+  // PI used to ignore registers, so JSON files without them were accepted
+  if (!registers) {
+    pi_p4info_register_init(p4info, 0);
+    return PI_STATUS_SUCCESS;
+  }
+  size_t num_registers = cJSON_GetArraySize(registers);
+  pre_reserve_ids(state, PI_REGISTER_ID, registers);
+  pi_p4info_register_init(p4info, num_registers);
+
+  sort_json_array(registers);
+  cJSON *reg;
+  cJSON_ArrayForEach(reg, registers) {
+    const cJSON *item;
+    item = cJSON_GetObjectItem(reg, "name");
+    if (!item) return PI_STATUS_CONFIG_READER_ERROR;
+    const char *name = item->valuestring;
+
+    item = cJSON_GetObjectItem(reg, "size");
+    if (!item) return PI_STATUS_CONFIG_READER_ERROR;
+    size_t size = item->valueint;
+
+    item = cJSON_GetObjectItem(reg, "bitwidth");
+    if (!item) return PI_STATUS_CONFIG_READER_ERROR;
+    size_t bitwidth = item->valueint;
+
+    pi_p4_id_t pi_id = request_id(state, reg, PI_REGISTER_ID);
+    PI_LOG_DEBUG("Adding register '%s'\n", name);
+    pi_p4info_register_add(p4info, pi_id, name, size, bitwidth);
+
+    import_pragmas(reg, p4info, pi_id);
+  }
+
+  return PI_STATUS_SUCCESS;
+}
+
 static pi_status_t read_digests(reader_state_t *state, cJSON *root,
                                 pi_p4info_t *p4info) {
   (void)state;
@@ -848,10 +892,8 @@ static bool check_json_version(cJSON *root) {
   return true;
 }
 
-pi_status_t pi_bmv2_json_reader(const char *config, pi_p4info_t *p4info) {
-  cJSON *root = cJSON_Parse(config);
-  if (!root) return PI_STATUS_CONFIG_READER_ERROR;
-
+static pi_status_t read_config(cJSON *root, pi_p4info_t *p4info,
+                               reader_state_t *state) {
   pi_status_t status;
 
   if (!check_json_version(root)) {
@@ -859,40 +901,52 @@ pi_status_t pi_bmv2_json_reader(const char *config, pi_p4info_t *p4info) {
     return PI_STATUS_CONFIG_READER_ERROR;
   }
 
+  if ((status = read_actions(state, root, p4info)) != PI_STATUS_SUCCESS) {
+    return status;
+  }
+
+  if ((status = read_fields(state, root)) != PI_STATUS_SUCCESS) {
+    return status;
+  }
+
+  if ((status = read_act_profs(state, root, p4info)) != PI_STATUS_SUCCESS) {
+    return status;
+  }
+
+  if ((status = read_tables(state, root, p4info)) != PI_STATUS_SUCCESS) {
+    return status;
+  }
+
+  if ((status = read_counters(state, root, p4info)) != PI_STATUS_SUCCESS) {
+    return status;
+  }
+
+  if ((status = read_meters(state, root, p4info)) != PI_STATUS_SUCCESS) {
+    return status;
+  }
+
+  if ((status = read_registers(state, root, p4info)) != PI_STATUS_SUCCESS) {
+    return status;
+  }
+
+  if ((status = read_digests(state, root, p4info)) != PI_STATUS_SUCCESS) {
+    return status;
+  }
+
+  return PI_STATUS_SUCCESS;
+}
+
+pi_status_t pi_bmv2_json_reader(const char *config, pi_p4info_t *p4info) {
+  cJSON *root = cJSON_Parse(config);
+  if (!root) return PI_STATUS_CONFIG_READER_ERROR;
+
   reader_state_t state;
   init_reader_state(&state);
 
-  if ((status = read_actions(&state, root, p4info)) != PI_STATUS_SUCCESS) {
-    return status;
-  }
-
-  if ((status = read_fields(&state, root)) != PI_STATUS_SUCCESS) {
-    return status;
-  }
-
-  if ((status = read_act_profs(&state, root, p4info)) != PI_STATUS_SUCCESS) {
-    return status;
-  }
-
-  if ((status = read_tables(&state, root, p4info)) != PI_STATUS_SUCCESS) {
-    return status;
-  }
-
-  if ((status = read_counters(&state, root, p4info)) != PI_STATUS_SUCCESS) {
-    return status;
-  }
-
-  if ((status = read_meters(&state, root, p4info)) != PI_STATUS_SUCCESS) {
-    return status;
-  }
-
-  if ((status = read_digests(&state, root, p4info)) != PI_STATUS_SUCCESS) {
-    return status;
-  }
+  pi_status_t status = read_config(root, p4info, &state);
 
   cJSON_Delete(root);
-
   destroy_reader_state(&state);
 
-  return PI_STATUS_SUCCESS;
+  return status;
 }
