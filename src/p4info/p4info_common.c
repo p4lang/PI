@@ -35,9 +35,8 @@ void p4info_common_push_back_annotation(p4info_common_t *common,
   vector_push_back(common->annotations, &annotation_copy);
 }
 
-void p4info_common_push_back_alias(p4info_common_t *common, const char *alias) {
-  const char *alias_copy = strdup(alias);
-  vector_push_back(common->aliases, &alias_copy);
+void p4info_common_push_back_alias(p4info_common_t *common, char *alias) {
+  vector_push_back(common->aliases, &alias);
 }
 
 char const *const *p4info_common_annotations(p4info_common_t *common,

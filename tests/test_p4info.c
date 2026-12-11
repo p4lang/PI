@@ -613,14 +613,11 @@ TEST(P4Info, AliasLifetime) {
   const pi_p4_id_t a_id = pi_make_action_id(1);
   pi_p4info_action_add(p4info, a_id, "a0", 0);
 
-  char *alias = malloc(32);
-  TEST_ASSERT_NOT_NULL(alias);
-  strcpy(alias, "a0_alias_long_enough");
+  char alias[32] = "a0_alias_long_enough";
   TEST_ASSERT_EQUAL(PI_STATUS_SUCCESS,
                     pi_p4info_add_alias(p4info, a_id, alias));
-  // Mutate and free caller buffer to verify p4info owns its own copy
+  // Mutate caller's writable buffer to deterministically verify ownership
   strcpy(alias, "overwritten_alias");
-  free(alias);
 
   TEST_ASSERT_EQUAL_UINT(
       a_id, pi_p4info_action_id_from_name(p4info, "a0_alias_long_enough"));
@@ -628,6 +625,12 @@ TEST(P4Info, AliasLifetime) {
                                             p4info, "overwritten_alias"));
   TEST_ASSERT_EQUAL(PI_STATUS_ALIAS_ALREADY_EXISTS,
                     pi_p4info_add_alias(p4info, a_id, "a0_alias_long_enough"));
+
+  size_t num_aliases = 0;
+  char const *const *aliases =
+      pi_p4info_get_aliases(p4info, a_id, &num_aliases);
+  TEST_ASSERT_EQUAL_UINT(1u, num_aliases);
+  TEST_ASSERT_EQUAL_STRING("a0_alias_long_enough", aliases[0]);
 
   // Round-trip through native JSON, where cJSON frees parsed alias strings
   char *dump = pi_serialize_config(p4info, 0);

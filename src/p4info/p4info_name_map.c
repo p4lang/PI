@@ -27,7 +27,7 @@
 #include <uthash.h>
 
 struct p4info_name_hash_s {
-  char *name;
+  const char *name;
   pi_p4_id_t id;
   UT_hash_handle hh;
 };
@@ -40,12 +40,8 @@ int p4info_name_map_add(p4info_name_map_t *map, const char *name,
   HASH_FIND_STR(map->hash, name, hash);
   if (hash) return 0;
   hash = malloc(sizeof(*hash));
-  if (!hash) return 0;
-  hash->name = strdup(name);
-  if (!hash->name) {
-    free(hash);
-    return 0;
-  }
+  if (!hash) return -1;
+  hash->name = name;
   hash->id = id;
   HASH_ADD_KEYPTR(hh, map->hash, hash->name, strlen(hash->name), hash);
   return 1;
@@ -61,7 +57,6 @@ void p4info_name_map_destroy(p4info_name_map_t *map) {
   p4info_name_hash_t *hash, *tmp;
   HASH_ITER(hh, map->hash, hash, tmp) {  // deletion-safe iteration
     HASH_DEL(map->hash, hash);
-    free(hash->name);
     free(hash);
   }
 }

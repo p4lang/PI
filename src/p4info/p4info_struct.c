@@ -23,6 +23,8 @@
 #include "p4info_struct.h"
 
 #include <PI/p4info.h>
+#include <stdlib.h>
+#include <string.h>
 #include <uthash.h>
 
 struct p4info_id_hash_s {
@@ -50,8 +52,10 @@ void p4info_struct_destroy(pi_p4info_t *p4info) {
     pi_p4info_res_t *res = &p4info->resources[i];
     if (!res->is_init) continue;
     assert(res->free_fn);
-    vector_destroy(res->vec);
+    // Destroy name_map before vec since name_map borrows strings owned by
+    // resources in vec.
     p4info_name_map_destroy(&res->name_map);
+    vector_destroy(res->vec);
     // deletion-safe iteration
     p4info_id_hash_t *id_hash, *tmp;
     HASH_ITER(hh, res->id_map, id_hash, tmp) {
@@ -80,7 +84,9 @@ void *p4info_get_at(const pi_p4info_t *p4info, pi_p4_id_t id) {
 
 void *p4info_add_res(pi_p4info_t *p4info, pi_p4_id_t id, const char *name) {
   pi_p4info_res_t *res = &p4info->resources[PI_GET_TYPE_ID(id)];
-  p4info_name_map_add(&res->name_map, name, id);
+  int rc = p4info_name_map_add(&res->name_map, name, id);
+  assert(rc >= 0);
+  (void)rc;
   vector_push_back_empty(res->vec);
   void *new = vector_back(res->vec);
   p4info_common_init((p4info_common_t *)new);
@@ -153,9 +159,14 @@ bool pi_p4info_is_valid_id(const pi_p4info_t *p4info, pi_p4_id_t id) {
 pi_status_t pi_p4info_add_alias(pi_p4info_t *p4info, pi_p4_id_t id,
                                 const char *alias) {
   pi_p4info_res_t *res = &p4info->resources[PI_GET_TYPE_ID(id)];
-  int rc = p4info_name_map_add(&res->name_map, alias, id);
-  if (rc == 0) return PI_STATUS_ALIAS_ALREADY_EXISTS;
-  p4info_common_push_back_alias(pi_p4info_get_common(p4info, id), alias);
+  char *alias_copy = strdup(alias);
+  if (!alias_copy) return PI_STATUS_ALLOC_ERROR;
+  int rc = p4info_name_map_add(&res->name_map, alias_copy, id);
+  if (rc <= 0) {
+    free(alias_copy);
+    return (rc == 0) ? PI_STATUS_ALIAS_ALREADY_EXISTS : PI_STATUS_ALLOC_ERROR;
+  }
+  p4info_common_push_back_alias(pi_p4info_get_common(p4info, id), alias_copy);
   return PI_STATUS_SUCCESS;
 }
 
