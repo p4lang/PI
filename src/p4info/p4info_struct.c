@@ -52,8 +52,6 @@ void p4info_struct_destroy(pi_p4info_t *p4info) {
     pi_p4info_res_t *res = &p4info->resources[i];
     if (!res->is_init) continue;
     assert(res->free_fn);
-    // Destroy name_map before vec since name_map borrows strings owned by
-    // resources in vec.
     p4info_name_map_destroy(&res->name_map);
     vector_destroy(res->vec);
     // deletion-safe iteration
