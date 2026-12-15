@@ -34,6 +34,7 @@ cc_test(
     srcs = [
         "test_p4info_convert.cpp",
         "test_proto_fe_base.h",
+        "test_proto_fe_common.h",
         "test_task_queue.cpp",
     ] + glob([
         "test_proto_fe*.cpp",

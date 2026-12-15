@@ -29,6 +29,13 @@ endif
 TESTS = \
 test_p4info_convert \
 test_proto_fe \
+test_proto_fe_action_prof \
+test_proto_fe_counters \
+test_proto_fe_indirect_table \
+test_proto_fe_match_table \
+test_proto_fe_meters \
+test_proto_fe_pre \
+test_proto_fe_registers \
 test_proto_fe_bytestrings \
 test_proto_fe_digest \
 test_proto_fe_packet_io \
@@ -63,9 +70,24 @@ matchers.h \
 matchers.cpp \
 test_proto_fe_base.h \
 test_proto_fe_base.cpp \
+test_proto_fe_common.h \
 stream_receiver.h
 
 test_proto_fe_SOURCES = $(proto_fe_common_source) test_proto_fe.cpp
+test_proto_fe_action_prof_SOURCES = $(proto_fe_common_source) \
+test_proto_fe_action_prof.cpp
+test_proto_fe_counters_SOURCES = $(proto_fe_common_source) \
+test_proto_fe_counters.cpp
+test_proto_fe_indirect_table_SOURCES = $(proto_fe_common_source) \
+test_proto_fe_indirect_table.cpp
+test_proto_fe_match_table_SOURCES = $(proto_fe_common_source) \
+test_proto_fe_match_table.cpp
+test_proto_fe_meters_SOURCES = $(proto_fe_common_source) \
+test_proto_fe_meters.cpp
+test_proto_fe_pre_SOURCES = $(proto_fe_common_source) \
+test_proto_fe_pre.cpp
+test_proto_fe_registers_SOURCES = $(proto_fe_common_source) \
+test_proto_fe_registers.cpp
 test_proto_fe_bytestrings_SOURCES = $(proto_fe_common_source) \
 test_proto_fe_bytestrings.cpp
 test_proto_fe_digest_SOURCES = $(proto_fe_common_source) \
@@ -95,6 +117,13 @@ $(top_builddir)/libpiprotobuf.la \
 $(PROTOBUF_LIBS)
 
 test_proto_fe_LDADD = $(proto_fe_libs)
+test_proto_fe_action_prof_LDADD = $(proto_fe_libs)
+test_proto_fe_counters_LDADD = $(proto_fe_libs)
+test_proto_fe_indirect_table_LDADD = $(proto_fe_libs)
+test_proto_fe_match_table_LDADD = $(proto_fe_libs)
+test_proto_fe_meters_LDADD = $(proto_fe_libs)
+test_proto_fe_pre_LDADD = $(proto_fe_libs)
+test_proto_fe_registers_LDADD = $(proto_fe_libs)
 test_proto_fe_bytestrings_LDADD = $(proto_fe_libs)
 test_proto_fe_digest_LDADD = $(proto_fe_libs)
 test_proto_fe_packet_io_LDADD = $(proto_fe_libs)
@@ -137,6 +166,13 @@ test_server_config_LDADD = $(test_server_libs)
 check_PROGRAMS = \
 test_p4info_convert \
 test_proto_fe \
+test_proto_fe_action_prof \
+test_proto_fe_counters \
+test_proto_fe_indirect_table \
+test_proto_fe_match_table \
+test_proto_fe_meters \
+test_proto_fe_pre \
+test_proto_fe_registers \
 test_proto_fe_bytestrings \
 test_proto_fe_digest \
 test_proto_fe_packet_io \

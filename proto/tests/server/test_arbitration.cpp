@@ -190,6 +190,68 @@ TEST_F(TestArbitration, DuplicateElectionId) {
   EXPECT_TRUE(stream_teardown(std::move(stream_1)).ok());
 }
 
+TEST_F(TestArbitration, UpdateDuplicateElectionId) {
+  Uint128 election_id_1(2);
+  Uint128 election_id_2(1);
+
+  auto send_arbitration = [this](ReaderWriter *stream,
+                                 const Uint128 &election_id) {
+    p4v1::StreamMessageRequest request;
+    auto arbitration = request.mutable_arbitration();
+    arbitration->set_device_id(device_id);
+    set_election_id(election_id, arbitration->mutable_election_id());
+    return stream->Write(request);
+  };
+
+  {  // Backup tries to update to primary's election id
+    ClientContext stream_1_context;
+    auto stream_1 = stream_setup(&stream_1_context, election_id_1);
+    ASSERT_NE(stream_1, nullptr);
+    EXPECT_EQ(read_arbitration_status(stream_1.get()).code(),
+              ::google::rpc::Code::OK);
+
+    ClientContext stream_2_context;
+    auto stream_2 = stream_setup(&stream_2_context, election_id_2);
+    ASSERT_NE(stream_2, nullptr);
+    EXPECT_EQ(read_arbitration_status(stream_2.get()).code(),
+              ::google::rpc::Code::ALREADY_EXISTS);
+
+    EXPECT_TRUE(send_arbitration(stream_2.get(), election_id_1));
+    EXPECT_EQ(stream_teardown(std::move(stream_2)).error_code(),
+              StatusCode::INVALID_ARGUMENT);
+
+    // stream_1 must still be active and remain primary
+    EXPECT_EQ(do_write(election_id_1).error_code(),
+              StatusCode::FAILED_PRECONDITION);
+    EXPECT_TRUE(stream_teardown(std::move(stream_1)).ok());
+  }
+
+  {  // Primary tries to update to backup's election id
+    ClientContext stream_1_context;
+    auto stream_1 = stream_setup(&stream_1_context, election_id_1);
+    ASSERT_NE(stream_1, nullptr);
+    EXPECT_EQ(read_arbitration_status(stream_1.get()).code(),
+              ::google::rpc::Code::OK);
+
+    ClientContext stream_2_context;
+    auto stream_2 = stream_setup(&stream_2_context, election_id_2);
+    ASSERT_NE(stream_2, nullptr);
+    EXPECT_EQ(read_arbitration_status(stream_2.get()).code(),
+              ::google::rpc::Code::ALREADY_EXISTS);
+
+    EXPECT_TRUE(send_arbitration(stream_1.get(), election_id_2));
+    EXPECT_EQ(stream_teardown(std::move(stream_1)).error_code(),
+              StatusCode::INVALID_ARGUMENT);
+
+    // stream_2 must remain intact and be promoted to primary
+    EXPECT_EQ(read_arbitration_status(stream_2.get()).code(),
+              ::google::rpc::Code::OK);
+    EXPECT_EQ(do_write(election_id_2).error_code(),
+              StatusCode::FAILED_PRECONDITION);
+    EXPECT_TRUE(stream_teardown(std::move(stream_2)).ok());
+  }
+}
+
 TEST_F(TestArbitration, WriteAndPacketInAndPacketOut) {
   Uint128 primary_id(2);
   Uint128 backup_id(1);
