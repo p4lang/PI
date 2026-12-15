@@ -242,7 +242,8 @@ class DeviceState {
   Status update_connection(Connection *connection,
                            const Uint128 &new_election_id) {
     auto lock = unique_lock();
-    if (connection->election_id() == new_election_id) return Status::OK;
+    const auto old_election_id = connection->election_id();
+    if (old_election_id == new_election_id) return Status::OK;
     auto connection_it = connections.find(connection);
     assert(connection_it != connections.end());
     auto was_primary = (connection_it == connections.begin());
@@ -250,6 +251,10 @@ class DeviceState {
     connection->set_election_id(new_election_id);
     auto p = connections.insert(connection);
     if (!p.second) {
+      connection->set_election_id(old_election_id);
+      auto restored = connections.insert(connection);
+      assert(restored.second);
+      (void)restored;
       return Status(StatusCode::INVALID_ARGUMENT,
                     "New election id already exists");
     }
