@@ -33,23 +33,18 @@ extern "C" {
 
 size_t pi_p4info_digest_get_num(const pi_p4info_t *p4info);
 
-pi_p4_id_t pi_p4info_digest_id_from_name(const pi_p4info_t *p4info,
-                                         const char *name);
+pi_p4_id_t pi_p4info_digest_id_from_name(const pi_p4info_t *p4info, const char *name);
 
-const char *pi_p4info_digest_name_from_id(const pi_p4info_t *p4info,
-                                          pi_p4_id_t digest_id);
+const char *pi_p4info_digest_name_from_id(const pi_p4info_t *p4info, pi_p4_id_t digest_id);
 
-size_t pi_p4info_digest_num_fields(const pi_p4info_t *p4info,
-                                   pi_p4_id_t digest_id);
+size_t pi_p4info_digest_num_fields(const pi_p4info_t *p4info, pi_p4_id_t digest_id);
 
-const char *pi_p4info_digest_field_name(const pi_p4info_t *p4info,
-                                        pi_p4_id_t digest_id, size_t idx);
+const char *pi_p4info_digest_field_name(const pi_p4info_t *p4info, pi_p4_id_t digest_id,
+                                        size_t idx);
 
-size_t pi_p4info_digest_field_bitwidth(const pi_p4info_t *p4info,
-                                       pi_p4_id_t digest_id, size_t idx);
+size_t pi_p4info_digest_field_bitwidth(const pi_p4info_t *p4info, pi_p4_id_t digest_id, size_t idx);
 
-size_t pi_p4info_digest_data_size(const pi_p4info_t *p4info,
-                                  pi_p4_id_t digest_id);
+size_t pi_p4info_digest_data_size(const pi_p4info_t *p4info, pi_p4_id_t digest_id);
 
 pi_p4_id_t pi_p4info_digest_begin(const pi_p4info_t *p4info);
 pi_p4_id_t pi_p4info_digest_next(const pi_p4info_t *p4info, pi_p4_id_t id);

@@ -26,14 +26,13 @@
 #include <PI/int/rpc_common.h>
 #include <PI/int/serialize.h>
 #include <PI/pi.h>
-
 #include <nanomsg/nn.h>
 #include <nanomsg/reqrep.h>
 
 typedef struct {
-  int init;
-  pi_rpc_id_t req_id;
-  int s;
+    int init;
+    pi_rpc_id_t req_id;
+    int s;
 } pi_rpc_state_t;
 
 extern char *rpc_addr;

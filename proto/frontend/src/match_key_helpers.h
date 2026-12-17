@@ -24,10 +24,9 @@
 
 #include <PI/pi.h>
 
+#include "common.h"
 #include "google/rpc/status.pb.h"
 #include "p4/v1/p4runtime.pb.h"
-
-#include "common.h"
 
 namespace pi {
 
@@ -50,8 +49,7 @@ bool range_match_is_dont_care(const p4::v1::FieldMatch::Range &mf);
 // call this function (which would mean memory allocation + copy). We will need
 // to re-introduce the other variant if this situation arises.
 Status parse_match_key(const pi_p4info_t *p4info, common::p4_id_t table_id,
-                       const pi::MatchKey &match_key,
-                       p4::v1::TableEntry *entry);
+                       const pi::MatchKey &match_key, p4::v1::TableEntry *entry);
 
 }  // namespace proto
 

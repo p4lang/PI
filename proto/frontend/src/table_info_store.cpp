@@ -19,14 +19,14 @@
  *
  */
 
+#include "table_info_store.h"
+
 #include <PI/frontends/cpp/tables.h>
 #include <PI/pi.h>
 
 #include <memory>
 #include <sstream>
 #include <unordered_map>
-
-#include "table_info_store.h"
 
 namespace pi {
 
@@ -41,65 +41,50 @@ using Lock = TableInfoStore::Lock;
 
 class TableInfoStoreOne {
  public:
-  void add_entry(const MatchKey &mk, const Data &data) {
-    data_map.emplace(mk, data);
-  }
+    void add_entry(const MatchKey &mk, const Data &data) { data_map.emplace(mk, data); }
 
-  void remove_entry(const MatchKey &mk) {
-    data_map.erase(mk);
-  }
+    void remove_entry(const MatchKey &mk) { data_map.erase(mk); }
 
-  Data *get_entry(const MatchKey &mk) {
-    auto it = data_map.find(mk);
-    return (it == data_map.end()) ? nullptr : &it->second;
-  }
+    Data *get_entry(const MatchKey &mk) {
+        auto it = data_map.find(mk);
+        return (it == data_map.end()) ? nullptr : &it->second;
+    }
 
-  Lock lock() const { return Lock(mutex); }
+    Lock lock() const { return Lock(mutex); }
 
  private:
-  mutable Mutex mutex{};
-  std::unordered_map<MatchKey, Data, pi::MatchKeyHash, pi::MatchKeyEq>
-  data_map{};
+    mutable Mutex mutex{};
+    std::unordered_map<MatchKey, Data, pi::MatchKeyHash, pi::MatchKeyEq> data_map{};
 };
 
 TableInfoStore::TableInfoStore() = default;
 TableInfoStore::~TableInfoStore() = default;
 
-Lock
-TableInfoStore::lock_table(pi_p4_id_t t_id) const {
-  auto &table = tables.at(t_id);
-  return table->lock();
+Lock TableInfoStore::lock_table(pi_p4_id_t t_id) const {
+    auto &table = tables.at(t_id);
+    return table->lock();
 }
 
-void
-TableInfoStore::add_table(pi_p4_id_t t_id) {
-  tables.emplace(
-      t_id, std::unique_ptr<TableInfoStoreOne>(new TableInfoStoreOne()));
+void TableInfoStore::add_table(pi_p4_id_t t_id) {
+    tables.emplace(t_id, std::unique_ptr<TableInfoStoreOne>(new TableInfoStoreOne()));
 }
 
-void
-TableInfoStore::add_entry(pi_p4_id_t t_id, const MatchKey &mk,
-                          const Data &data) {
-  auto &table = tables.at(t_id);
-  table->add_entry(mk, data);
+void TableInfoStore::add_entry(pi_p4_id_t t_id, const MatchKey &mk, const Data &data) {
+    auto &table = tables.at(t_id);
+    table->add_entry(mk, data);
 }
 
-void
-TableInfoStore::remove_entry(pi_p4_id_t t_id, const MatchKey &mk) {
-  auto &table = tables.at(t_id);
-  table->remove_entry(mk);
+void TableInfoStore::remove_entry(pi_p4_id_t t_id, const MatchKey &mk) {
+    auto &table = tables.at(t_id);
+    table->remove_entry(mk);
 }
 
-Data *
-TableInfoStore::get_entry(pi_p4_id_t t_id, const MatchKey &mk) const {
-  auto &table = tables.at(t_id);
-  return table->get_entry(mk);
+Data *TableInfoStore::get_entry(pi_p4_id_t t_id, const MatchKey &mk) const {
+    auto &table = tables.at(t_id);
+    return table->get_entry(mk);
 }
 
-void
-TableInfoStore::reset() {
-  tables.clear();
-}
+void TableInfoStore::reset() { tables.clear(); }
 
 }  // namespace proto
 

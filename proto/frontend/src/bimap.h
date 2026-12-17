@@ -33,35 +33,31 @@ namespace proto {
 template <typename T1, typename T2>
 class BiMap {
  public:
-  void add_mapping_1_2(const T1 &t1, const T2 &t2) {
-    map_1_2.emplace(t1, t2);
-    map_2_1.emplace(t2, t1);
-  }
+    void add_mapping_1_2(const T1 &t1, const T2 &t2) {
+        map_1_2.emplace(t1, t2);
+        map_2_1.emplace(t2, t1);
+    }
 
-  // returns nullptr if no matching entry
-  const T2 *get_from_1(const T1 &t1) const {
-    auto it = map_1_2.find(t1);
-    return (it == map_1_2.end()) ? nullptr : &it->second;
-  }
+    // returns nullptr if no matching entry
+    const T2 *get_from_1(const T1 &t1) const {
+        auto it = map_1_2.find(t1);
+        return (it == map_1_2.end()) ? nullptr : &it->second;
+    }
 
-  const T1 *get_from_2(const T2 &t2) const {
-    auto it = map_2_1.find(t2);
-    return (it == map_2_1.end()) ? nullptr : &it->second;
-  }
+    const T1 *get_from_2(const T2 &t2) const {
+        auto it = map_2_1.find(t2);
+        return (it == map_2_1.end()) ? nullptr : &it->second;
+    }
 
-  void remove_from_1(const T1 &t1) {
-    map_1_2.erase(t1);
-  }
+    void remove_from_1(const T1 &t1) { map_1_2.erase(t1); }
 
-  void remove_from_2(const T2 &t2) {
-    map_2_1.erase(t2);
-  }
+    void remove_from_2(const T2 &t2) { map_2_1.erase(t2); }
 
-  bool empty() const { return map_1_2.empty(); }
+    bool empty() const { return map_1_2.empty(); }
 
  private:
-  std::unordered_map<T1, T2> map_1_2{};
-  std::unordered_map<T2, T1> map_2_1{};
+    std::unordered_map<T1, T2> map_1_2{};
+    std::unordered_map<T2, T1> map_2_1{};
 };
 
 }  // namespace proto

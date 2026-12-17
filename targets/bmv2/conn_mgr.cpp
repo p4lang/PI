@@ -39,85 +39,79 @@ namespace stdcxx = ::apache::thrift::stdcxx;
 namespace stdcxx = boost;
 #endif
 
-using namespace ::apache::thrift;  // NOLINT(build/namespaces)
-using namespace ::apache::thrift::protocol;  // NOLINT(build/namespaces)
+using namespace ::apache::thrift;             // NOLINT(build/namespaces)
+using namespace ::apache::thrift::protocol;   // NOLINT(build/namespaces)
 using namespace ::apache::thrift::transport;  // NOLINT(build/namespaces)
 
 namespace pibmv2 {
 
 struct ClientImp {
-  std::shared_ptr<TTransport> transport{nullptr};
-  std::unique_ptr<StandardClient> client{nullptr};
-  std::unique_ptr<SimplePreLAGClient> mc_client{nullptr};
-  std::mutex mutex{};
+    std::shared_ptr<TTransport> transport{nullptr};
+    std::unique_ptr<StandardClient> client{nullptr};
+    std::unique_ptr<SimplePreLAGClient> mc_client{nullptr};
+    std::mutex mutex{};
 };
 
 struct conn_mgr_t {
-  std::unordered_map<dev_id_t, ClientImp> clients;
+    std::unordered_map<dev_id_t, ClientImp> clients;
 };
 
 conn_mgr_t *conn_mgr_create() {
-  conn_mgr_t *conn_mgr_state = new conn_mgr_t();
-  return conn_mgr_state;
+    conn_mgr_t *conn_mgr_state = new conn_mgr_t();
+    return conn_mgr_state;
 }
 
 void conn_mgr_destroy(conn_mgr_t *conn_mgr_state) {
-  // close connections?
-  delete conn_mgr_state;
+    // close connections?
+    delete conn_mgr_state;
 }
 
-int conn_mgr_client_init(conn_mgr_t *conn_mgr_state, dev_id_t dev_id,
-                         int thrift_port_num) {
-  assert(conn_mgr_state->clients.find(dev_id) == conn_mgr_state->clients.end());
-  auto &client = conn_mgr_state->clients[dev_id];  // construct
+int conn_mgr_client_init(conn_mgr_t *conn_mgr_state, dev_id_t dev_id, int thrift_port_num) {
+    assert(conn_mgr_state->clients.find(dev_id) == conn_mgr_state->clients.end());
+    auto &client = conn_mgr_state->clients[dev_id];  // construct
 
-  std::shared_ptr<TTransport> socket(
-      new TSocket("localhost", thrift_port_num));
-  std::shared_ptr<TTransport> transport(new TBufferedTransport(socket));
-  std::shared_ptr<TProtocol> protocol(new TBinaryProtocol(transport));
+    std::shared_ptr<TTransport> socket(new TSocket("localhost", thrift_port_num));
+    std::shared_ptr<TTransport> transport(new TBufferedTransport(socket));
+    std::shared_ptr<TProtocol> protocol(new TBinaryProtocol(transport));
 
-  std::shared_ptr<TMultiplexedProtocol> standard_protocol(
-      new TMultiplexedProtocol(protocol, "standard"));
-  std::shared_ptr<TMultiplexedProtocol> mc_protocol(
-      new TMultiplexedProtocol(protocol, "simple_pre_lag"));
+    std::shared_ptr<TMultiplexedProtocol> standard_protocol(
+        new TMultiplexedProtocol(protocol, "standard"));
+    std::shared_ptr<TMultiplexedProtocol> mc_protocol(
+        new TMultiplexedProtocol(protocol, "simple_pre_lag"));
 
-  try {
-    transport->open();
-  }
-  catch (TException& tx) {
-    std::cout << "Could not connect to port " << thrift_port_num
-              << "(device " << dev_id << ")" << std::endl;
+    try {
+        transport->open();
+    } catch (TException &tx) {
+        std::cout << "Could not connect to port " << thrift_port_num << "(device " << dev_id << ")"
+                  << std::endl;
 
-    return 1;
-  }
+        return 1;
+    }
 
-  client.transport = transport;
-  client.client = std::unique_ptr<StandardClient>(
-      new StandardClient(standard_protocol));
-  client.mc_client = std::unique_ptr<SimplePreLAGClient>(
-      new SimplePreLAGClient(mc_protocol));
+    client.transport = transport;
+    client.client = std::unique_ptr<StandardClient>(new StandardClient(standard_protocol));
+    client.mc_client = std::unique_ptr<SimplePreLAGClient>(new SimplePreLAGClient(mc_protocol));
 
-  return 0;
+    return 0;
 }
 
 int conn_mgr_client_close(conn_mgr_t *conn_mgr_state, dev_id_t dev_id) {
-  auto it = conn_mgr_state->clients.find(dev_id);
-  assert(it != conn_mgr_state->clients.end());
-  auto &client = it->second;
-  client.transport->close();
-  conn_mgr_state->clients.erase(it);
-  return 0;
+    auto it = conn_mgr_state->clients.find(dev_id);
+    assert(it != conn_mgr_state->clients.end());
+    auto &client = it->second;
+    client.transport->close();
+    conn_mgr_state->clients.erase(it);
+    return 0;
 }
 
 Client conn_mgr_client(conn_mgr_t *conn_mgr_state, dev_id_t dev_id) {
-  auto &state = conn_mgr_state->clients[dev_id];
-  return {state.client.get(), std::unique_lock<std::mutex>(state.mutex)};
+    auto &state = conn_mgr_state->clients[dev_id];
+    return {state.client.get(), std::unique_lock<std::mutex>(state.mutex)};
 }
 
 McClient conn_mgr_mc_client(conn_mgr_t *conn_mgr_state, dev_id_t dev_id) {
-  auto &state = conn_mgr_state->clients[dev_id];
-  return {state.mc_client.get(), std::unique_lock<std::mutex>(state.mutex)};
+    auto &state = conn_mgr_state->clients[dev_id];
+    return {state.mc_client.get(), std::unique_lock<std::mutex>(state.mutex)};
 }
-
 
 }  // namespace pibmv2

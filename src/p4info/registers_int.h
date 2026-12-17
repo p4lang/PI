@@ -26,8 +26,8 @@ extern "C" {
 void pi_p4info_register_init(pi_p4info_t *p4info, size_t num_registers);
 
 //! A \p bitwidth of 0 means that the type of the cells is not a bitstring.
-void pi_p4info_register_add(pi_p4info_t *p4info, pi_p4_id_t register_id,
-                            const char *name, size_t size, size_t bitwidth);
+void pi_p4info_register_add(pi_p4info_t *p4info, pi_p4_id_t register_id, const char *name,
+                            size_t size, size_t bitwidth);
 
 #ifdef __cplusplus
 }

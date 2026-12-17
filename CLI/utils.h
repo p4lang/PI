@@ -22,9 +22,9 @@
 #ifndef PI_CLI_UTILS_H_
 #define PI_CLI_UTILS_H_
 
-#include <PI/pi_base.h>
-
 #include <stddef.h>
+
+#include <PI/pi_base.h>
 
 int count_tokens(const char *str);
 
@@ -32,8 +32,7 @@ int count_tokens(const char *str);
 char *get_token_from_buffer(char *buffer, size_t index);
 
 char *complete_p4_table(const char *text, int len, int state);
-char *complete_p4_action(const char *text, int len, int state,
-                         const char *table);
+char *complete_p4_action(const char *text, int len, int state, const char *table);
 
 size_t parse_fixed_args(char *s, const char **dest, size_t expected);
 

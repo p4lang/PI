@@ -23,7 +23,6 @@
 #define PI_SRC_P4INFO_DIGESTS_INT_H_
 
 #include "PI/p4info/digests.h"
-
 #include "p4info_common.h"
 
 #ifdef __cplusplus
@@ -32,11 +31,11 @@ extern "C" {
 
 void pi_p4info_digest_init(pi_p4info_t *p4info, size_t num_digests);
 
-void pi_p4info_digest_add(pi_p4info_t *p4info, pi_p4_id_t digest_id,
-                          const char *name, size_t num_fields);
+void pi_p4info_digest_add(pi_p4info_t *p4info, pi_p4_id_t digest_id, const char *name,
+                          size_t num_fields);
 
-void pi_p4info_digest_add_field(pi_p4info_t *p4info, pi_p4_id_t digest_id,
-                                const char *name, size_t bitwidth);
+void pi_p4info_digest_add_field(pi_p4info_t *p4info, pi_p4_id_t digest_id, const char *name,
+                                size_t bitwidth);
 
 #ifdef __cplusplus
 }

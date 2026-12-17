@@ -31,46 +31,44 @@ namespace proto {
 template <typename T>
 class ServerConfigFromText {
  public:
-  static bool parse(const std::string &config_text,
-                    T *server_config);
+    static bool parse(const std::string &config_text, T *server_config);
 };
 
 class ServerConfigAccessor {
  public:
-  ServerConfigAccessor() { }
+    ServerConfigAccessor() {}
 
-  explicit ServerConfigAccessor(const p4::server::v1::Config &server_config)
-      : config(server_config) { }
+    explicit ServerConfigAccessor(const p4::server::v1::Config &server_config)
+        : config(server_config) {}
 
-  // Usage:
-  // auto enable_error_reporting = this->get(
-  //   [](const p4::server::v1::Config &config) {
-  //     return config.stream().error_reporting() > 0;
-  //   }
-  // );
-  template <typename Fn>
-  typename std::result_of<Fn(p4::server::v1::Config &)>::type
-  get(Fn fn) const {
-    Lock lock(m);
-    return fn(config);
-  }
+    // Usage:
+    // auto enable_error_reporting = this->get(
+    //   [](const p4::server::v1::Config &config) {
+    //     return config.stream().error_reporting() > 0;
+    //   }
+    // );
+    template <typename Fn>
+    typename std::result_of<Fn(p4::server::v1::Config &)>::type get(Fn fn) const {
+        Lock lock(m);
+        return fn(config);
+    }
 
-  void set_config(const p4::server::v1::Config &server_config) {
-    Lock lock(m);
-    config = server_config;
-  }
+    void set_config(const p4::server::v1::Config &server_config) {
+        Lock lock(m);
+        config = server_config;
+    }
 
-  p4::server::v1::Config get_config() const {
-    Lock lock(m);
-    return config;
-  }
+    p4::server::v1::Config get_config() const {
+        Lock lock(m);
+        return config;
+    }
 
  private:
-  using Mutex = std::mutex;
-  using Lock = std::lock_guard<Mutex>;
+    using Mutex = std::mutex;
+    using Lock = std::lock_guard<Mutex>;
 
-  mutable Mutex m;
-  p4::server::v1::Config config;
+    mutable Mutex m;
+    p4::server::v1::Config config;
 };
 
 }  // namespace proto
@@ -80,4 +78,3 @@ class ServerConfigAccessor {
 }  // namespace pi
 
 #endif  // SRC_SERVER_CONFIG_H_
-

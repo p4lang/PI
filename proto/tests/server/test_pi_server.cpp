@@ -13,8 +13,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include <gtest/gtest.h>
 #include <PI/proto/pi_server.h>
+#include <gtest/gtest.h>
+
 #include <string>
 
 namespace pi {
@@ -25,31 +26,28 @@ namespace {
 const char grpc_server_addr[] = "0.0.0.0";
 
 void StartGrpcServer(int port) {
-  std::string bind_addr =
-      std::string(grpc_server_addr) + ":" + std::to_string(port);
-  PIGrpcServerRunAddr(bind_addr.c_str());
+    std::string bind_addr = std::string(grpc_server_addr) + ":" + std::to_string(port);
+    PIGrpcServerRunAddr(bind_addr.c_str());
 }
 
-void ShutdownGrpcServer() {
-  PIGrpcServerShutdown();
-}
+void ShutdownGrpcServer() { PIGrpcServerShutdown(); }
 
 TEST(TestPIGrpcServer, DefaultPort) {
-  // maybe we should just get rid of the tests in this file now that we let the
-  // OS bind to any port and use PIGrpcServerGetPort() in other tests
-  int port = 1024;
-  for (; port < 4096; port++) {
-    StartGrpcServer(port);
-    if (PIGrpcServerGetPort() == port) break;
-  }
-  ASSERT_EQ(PIGrpcServerGetPort(), port);
-  ShutdownGrpcServer();
+    // maybe we should just get rid of the tests in this file now that we let the
+    // OS bind to any port and use PIGrpcServerGetPort() in other tests
+    int port = 1024;
+    for (; port < 4096; port++) {
+        StartGrpcServer(port);
+        if (PIGrpcServerGetPort() == port) break;
+    }
+    ASSERT_EQ(PIGrpcServerGetPort(), port);
+    ShutdownGrpcServer();
 }
 
 TEST(TestPIGrpcServer, RandomPort) {
-  StartGrpcServer(0);
-  EXPECT_NE(PIGrpcServerGetPort(), 0);
-  ShutdownGrpcServer();
+    StartGrpcServer(0);
+    EXPECT_NE(PIGrpcServerGetPort(), 0);
+    ShutdownGrpcServer();
 }
 
 }  // namespace

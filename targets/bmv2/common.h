@@ -34,62 +34,53 @@ namespace pibmv2 {
 using dev_id_t = uint64_t;
 
 struct device_info_t {
-  int assigned{0};
-  const pi_p4info_t *p4info{NULL};
+    int assigned{0};
+    const pi_p4info_t *p4info{NULL};
 };
 
 class DeviceInfo {
  public:
-  device_info_t *get_device_info(dev_id_t dev_id) {
-    return &devices[dev_id];
-  }
+    device_info_t *get_device_info(dev_id_t dev_id) { return &devices[dev_id]; }
 
  private:
-  std::unordered_map<dev_id_t, device_info_t> devices;
+    std::unordered_map<dev_id_t, device_info_t> devices;
 };
 
 extern DeviceInfo *device_info_state;
 
 static inline device_info_t *get_device_info(dev_id_t dev_id) {
-  return device_info_state->get_device_info(dev_id);
+    return device_info_state->get_device_info(dev_id);
 }
 
 struct IndirectHMgr {
-  static pi_indirect_handle_t make_grp_h(pi_indirect_handle_t h) {
-    return h | grp_prefix;
-  }
+    static pi_indirect_handle_t make_grp_h(pi_indirect_handle_t h) { return h | grp_prefix; }
 
-  static bool is_grp_h(pi_indirect_handle_t h) { return h & grp_prefix; }
+    static bool is_grp_h(pi_indirect_handle_t h) { return h & grp_prefix; }
 
-  static pi_indirect_handle_t clear_grp_h(pi_indirect_handle_t h) {
-    return h & (~grp_prefix);
-  }
+    static pi_indirect_handle_t clear_grp_h(pi_indirect_handle_t h) { return h & (~grp_prefix); }
 
-  static constexpr pi_indirect_handle_t grp_prefix =
-      (1ull << (sizeof(pi_indirect_handle_t) * 8 - 1));
+    static constexpr pi_indirect_handle_t grp_prefix =
+        (1ull << (sizeof(pi_indirect_handle_t) * 8 - 1));
 };
 
 struct ADataSize {
-  ADataSize(pi_p4_id_t id, size_t s)
-      : id(id), s(s) { }
-  pi_p4_id_t id;
-  size_t s;
+    ADataSize(pi_p4_id_t id, size_t s) : id(id), s(s) {}
+    pi_p4_id_t id;
+    size_t s;
 
-  static std::unordered_map<std::string, ADataSize> compute_action_sizes(
-      const pi_p4info_t *p4info, const pi_p4_id_t *action_ids,
-      size_t num_actions) {
-    std::unordered_map<std::string, ADataSize> action_map;
-    action_map.reserve(num_actions);
+    static std::unordered_map<std::string, ADataSize> compute_action_sizes(
+        const pi_p4info_t *p4info, const pi_p4_id_t *action_ids, size_t num_actions) {
+        std::unordered_map<std::string, ADataSize> action_map;
+        action_map.reserve(num_actions);
 
-    for (size_t i = 0; i < num_actions; i++) {
-      action_map.emplace(
-          std::string(pi_p4info_action_name_from_id(p4info, action_ids[i])),
-          ADataSize(action_ids[i],
-                    pi_p4info_action_data_size(p4info, action_ids[i])));
+        for (size_t i = 0; i < num_actions; i++) {
+            action_map.emplace(
+                std::string(pi_p4info_action_name_from_id(p4info, action_ids[i])),
+                ADataSize(action_ids[i], pi_p4info_action_data_size(p4info, action_ids[i])));
+        }
+
+        return action_map;
     }
-
-    return action_map;
-  }
 };
 
 // We return a dummy value (0xff..ff) for the default handle. bmv2 currently
@@ -97,7 +88,7 @@ struct ADataSize {
 // entries so we will return an error if this handle is used to read / write
 // direct resource configurations.
 static inline constexpr pi_entry_handle_t get_default_handle() {
-  return static_cast<pi_entry_handle_t>(-1);
+    return static_cast<pi_entry_handle_t>(-1);
 }
 
 }  // namespace pibmv2

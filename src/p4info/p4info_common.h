@@ -28,16 +28,13 @@ extern "C" {
 
 typedef struct p4info_common_s p4info_common_t;
 
-void p4info_common_push_back_annotation(p4info_common_t *common,
-                                        const char *annotation);
+void p4info_common_push_back_annotation(p4info_common_t *common, const char *annotation);
 
-char const *const *p4info_common_annotations(p4info_common_t *common,
-                                             size_t *num_annotations);
+char const *const *p4info_common_annotations(p4info_common_t *common, size_t *num_annotations);
 
 void p4info_common_push_back_alias(p4info_common_t *common, const char *alias);
 
-char const *const *p4info_common_aliases(p4info_common_t *common,
-                                         size_t *num_aliases);
+char const *const *p4info_common_aliases(p4info_common_t *common, size_t *num_aliases);
 
 typedef struct cJSON cJSON;
 void p4info_common_serialize(cJSON *object, const p4info_common_t *common);
@@ -51,3 +48,5 @@ void p4info_common_destroy(p4info_common_t *common);
 #endif
 
 #endif  // PI_SRC_P4INFO_P4INFO_COMMON_H_
+
+#include <stddef.h>

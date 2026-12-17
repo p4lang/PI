@@ -30,18 +30,18 @@ extern "C" {
 
 // same as the ones defined by gRPC
 typedef enum {
-  PI_GRPC_SSL_DONT_REQUEST_CLIENT_CERTIFICATE = 0,  // default
-  PI_GRPC_SSL_REQUEST_CLIENT_CERTIFICATE_BUT_DONT_VERIFY,
-  PI_GRPC_SSL_REQUEST_CLIENT_CERTIFICATE_AND_VERIFY,
-  PI_GRPC_SSL_REQUEST_AND_REQUIRE_CLIENT_CERTIFICATE_BUT_DONT_VERIFY,
-  PI_GRPC_SSL_REQUEST_AND_REQUIRE_CLIENT_CERTIFICATE_AND_VERIFY,
+    PI_GRPC_SSL_DONT_REQUEST_CLIENT_CERTIFICATE = 0,  // default
+    PI_GRPC_SSL_REQUEST_CLIENT_CERTIFICATE_BUT_DONT_VERIFY,
+    PI_GRPC_SSL_REQUEST_CLIENT_CERTIFICATE_AND_VERIFY,
+    PI_GRPC_SSL_REQUEST_AND_REQUIRE_CLIENT_CERTIFICATE_BUT_DONT_VERIFY,
+    PI_GRPC_SSL_REQUEST_AND_REQUIRE_CLIENT_CERTIFICATE_AND_VERIFY,
 } PIGrpcServerSSLClientAuth_t;
 
 typedef struct {
-  const char *pem_root_certs;
-  const char *pem_private_key;
-  const char *pem_cert_chain;
-  PIGrpcServerSSLClientAuth_t client_auth;
+    const char *pem_root_certs;
+    const char *pem_private_key;
+    const char *pem_cert_chain;
+    PIGrpcServerSSLClientAuth_t client_auth;
 } PIGrpcServerSSLOptions_t;
 
 // Initializes necessary resources. Should only be called once.
@@ -66,8 +66,7 @@ void PIGrpcServerRunAddr(const char *server_address);
 // PIGrpcServerCleanup
 void PIGrpcServerRunAddrGnmi(const char *server_address, void *gnmi_service);
 
-void PIGrpcServerRunV2(const char *server_address,
-                       void *gnmi_service,
+void PIGrpcServerRunV2(const char *server_address, void *gnmi_service,
                        PIGrpcServerSSLOptions_t *ssl_options);
 
 // Get port number bound to the server

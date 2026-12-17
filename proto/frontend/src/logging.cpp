@@ -31,14 +31,12 @@ namespace proto {
 
 LoggerConfig::LoggerConfig() = default;
 
-void
-LoggerConfig::set_writer(std::shared_ptr<LogWriterIface> writer) {
-  Logger::get()->set_writer(writer);
+void LoggerConfig::set_writer(std::shared_ptr<LogWriterIface> writer) {
+    Logger::get()->set_writer(writer);
 }
 
-void
-LoggerConfig::set_min_severity(Severity min_severity) {
-  Logger::get()->set_min_severity(min_severity);
+void LoggerConfig::set_min_severity(Severity min_severity) {
+    Logger::get()->set_min_severity(min_severity);
 }
 
 }  // namespace proto
