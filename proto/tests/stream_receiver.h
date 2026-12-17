@@ -22,6 +22,7 @@
 #include <optional>
 #include <queue>
 
+#include "PI/frontends/proto/device_mgr.h"
 #include "p4/v1/p4runtime.pb.h"
 
 namespace p4v1 = ::p4::v1;
