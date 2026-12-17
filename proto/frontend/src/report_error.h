@@ -24,6 +24,7 @@
 
 #include "fmt/format.h"
 #include "google/rpc/code.pb.h"
+#include "google/rpc/status.pb.h"
 #include "logger.h"
 
 namespace pi {
