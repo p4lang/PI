@@ -32,13 +32,6 @@
 
 #include "pi-bmv2-config.h"
 
-#ifdef PI_BMV2_HAVE_THRIFT_STDCXX_H
-#include <thrift/stdcxx.h>
-namespace stdcxx = ::apache::thrift::stdcxx;
-#else
-namespace stdcxx = boost;
-#endif
-
 using namespace ::apache::thrift;  // NOLINT(build/namespaces)
 using namespace ::apache::thrift::protocol;  // NOLINT(build/namespaces)
 using namespace ::apache::thrift::transport;  // NOLINT(build/namespaces)
