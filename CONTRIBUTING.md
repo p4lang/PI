@@ -31,12 +31,25 @@ since our CI tests use this flag.
 
 ### Style checker
 
-All contributed code must pass the style checker, which can be run with
-`./tools/check_style.sh`. If the style checker fails because of a C file, you
-can format this C file with `./tools/clang_format_check.py -s Google -i <file>`.
+All contributed C and C++ code must pass `clang-format` using the repository's
+`.clang-format` file (excluding `third_party/`). CI uses `clang-format-18`, so
+using a different version locally may produce formatting differences.
 
-CI uses clang-format-8 to validate the formatting of C files, which means that
-your contribution may fail CI if you use a different version locally.
+To check formatting locally:
+
+```bash
+git ls-files -z '*.c' '*.h' '*.cc' '*.cpp' '*.hpp' \
+  ':!third_party/**' ':!**/third_party/**' \
+  | xargs -0 clang-format-18 --dry-run --Werror
+```
+
+To format files in place:
+
+```bash
+git ls-files -z '*.c' '*.h' '*.cc' '*.cpp' '*.hpp' \
+  ':!third_party/**' ':!**/third_party/**' \
+  | xargs -0 clang-format-18 -i
+```
 
 ### Making changes to the PI internal API
 
