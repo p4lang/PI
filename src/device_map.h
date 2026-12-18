@@ -23,18 +23,18 @@
 #ifndef PI_SRC_DEVICE_MAP_H_
 #define PI_SRC_DEVICE_MAP_H_
 
-#include <PI/pi_base.h>
-
 #include <stdbool.h>
 #include <stddef.h>
+
+#include <PI/pi_base.h>
 
 typedef struct device_entry_s device_entry_t;
 
 // This is actually a sorted vector, we expect the num of devices to be small.
 typedef struct {
-  device_entry_t *entries;
-  int size;
-  int capacity;
+    device_entry_t *entries;
+    int size;
+    int capacity;
 } device_map_t;
 
 void device_map_create(device_map_t *map);

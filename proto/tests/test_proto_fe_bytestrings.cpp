@@ -37,75 +37,63 @@ using ::pi::fe::proto::common::bytestring_p4rt_to_pi;
 using ::pi::fe::proto::common::bytestring_pi_to_p4rt;
 
 class TestBytestringConversionP4RtToPi
-    : public TestWithParam<std::tuple<int, std::string, std::string> > { };
+    : public TestWithParam<std::tuple<int, std::string, std::string>> {};
 
 TEST_P(TestBytestringConversionP4RtToPi, convert) {
-  auto nbits = std::get<0>(GetParam());
-  auto input = std::get<1>(GetParam());
-  auto expected_output = std::get<2>(GetParam());
-  auto output = bytestring_p4rt_to_pi(input, nbits);
-  ASSERT_TRUE(output.ok());
-  EXPECT_EQ(output.ValueOrDie(), expected_output);
+    auto nbits = std::get<0>(GetParam());
+    auto input = std::get<1>(GetParam());
+    auto expected_output = std::get<2>(GetParam());
+    auto output = bytestring_p4rt_to_pi(input, nbits);
+    ASSERT_TRUE(output.ok());
+    EXPECT_EQ(output.ValueOrDie(), expected_output);
 }
 
 INSTANTIATE_TEST_SUITE_P(
     BytestringConversionsP4RtToPi, TestBytestringConversionP4RtToPi,
-    Values(std::make_tuple(
-               16, std::string("\x30\x64", 2), std::string("\x30\x64", 2)),
-           std::make_tuple(
-               16, std::string("\x64", 1), std::string("\x00\x64", 2)),
-           std::make_tuple(
-               16, std::string("\x00\x64", 2), std::string("\x00\x64", 2)),
-           std::make_tuple(
-               16, std::string("\x00\x30\x64", 3), std::string("\x30\x64", 2)),
-           std::make_tuple(
-               12, std::string("\x00\x0f\x64", 3), std::string("\x0f\x64", 2)),
-           std::make_tuple(
-               12, std::string("\x64", 1), std::string("\x00\x64", 2)),
-           std::make_tuple(
-               12, std::string("\x0f\x64", 2), std::string("\x0f\x64", 2)))
-);
+    Values(std::make_tuple(16, std::string("\x30\x64", 2), std::string("\x30\x64", 2)),
+           std::make_tuple(16, std::string("\x64", 1), std::string("\x00\x64", 2)),
+           std::make_tuple(16, std::string("\x00\x64", 2), std::string("\x00\x64", 2)),
+           std::make_tuple(16, std::string("\x00\x30\x64", 3), std::string("\x30\x64", 2)),
+           std::make_tuple(12, std::string("\x00\x0f\x64", 3), std::string("\x0f\x64", 2)),
+           std::make_tuple(12, std::string("\x64", 1), std::string("\x00\x64", 2)),
+           std::make_tuple(12, std::string("\x0f\x64", 2), std::string("\x0f\x64", 2))));
 
-class TestBytestringConversionP4RtToPiErrors
-    : public TestWithParam<std::tuple<int, std::string> > { };
+class TestBytestringConversionP4RtToPiErrors : public TestWithParam<std::tuple<int, std::string>> {
+};
 
 TEST_P(TestBytestringConversionP4RtToPiErrors, convert) {
-  auto nbits = std::get<0>(GetParam());
-  auto input = std::get<1>(GetParam());
-  auto output = bytestring_p4rt_to_pi(input, nbits);
-  ASSERT_FALSE(output.ok());
+    auto nbits = std::get<0>(GetParam());
+    auto input = std::get<1>(GetParam());
+    auto output = bytestring_p4rt_to_pi(input, nbits);
+    ASSERT_FALSE(output.ok());
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    BytestringConversionsP4RtToPiErrors, TestBytestringConversionP4RtToPiErrors,
-    Values(std::make_tuple(16, std::string("\xab\x30\x64", 3)),
-           std::make_tuple(12, std::string("\xff\x30", 2)))
-);
+INSTANTIATE_TEST_SUITE_P(BytestringConversionsP4RtToPiErrors,
+                         TestBytestringConversionP4RtToPiErrors,
+                         Values(std::make_tuple(16, std::string("\xab\x30\x64", 3)),
+                                std::make_tuple(12, std::string("\xff\x30", 2))));
 
 class TestBytestringConversionPiToP4Rt
-    : public TestWithParam<std::tuple<std::string, std::string> > { };
+    : public TestWithParam<std::tuple<std::string, std::string>> {};
 
 TEST_P(TestBytestringConversionPiToP4Rt, convert) {
-  auto input = std::get<0>(GetParam());
-  auto expected_output = std::get<1>(GetParam());
-  auto output = bytestring_pi_to_p4rt(input);
-  EXPECT_EQ(output, expected_output);
+    auto input = std::get<0>(GetParam());
+    auto expected_output = std::get<1>(GetParam());
+    auto output = bytestring_pi_to_p4rt(input);
+    EXPECT_EQ(output, expected_output);
 }
 
 TEST_P(TestBytestringConversionPiToP4Rt, convert_cstr) {
-  auto input = std::get<0>(GetParam());
-  auto expected_output = std::get<1>(GetParam());
-  auto output = bytestring_pi_to_p4rt(input.data(), input.size());
-  EXPECT_EQ(output, expected_output);
+    auto input = std::get<0>(GetParam());
+    auto expected_output = std::get<1>(GetParam());
+    auto output = bytestring_pi_to_p4rt(input.data(), input.size());
+    EXPECT_EQ(output, expected_output);
 }
 
 INSTANTIATE_TEST_SUITE_P(
     BytestringConversionsPiToP4Rt, TestBytestringConversionPiToP4Rt,
-    Values(std::make_tuple(
-               std::string("\x30\x64", 2), std::string("\x30\x64", 2)),
-           std::make_tuple(
-               std::string("\x00\x64", 2), std::string("\x64", 1)))
-);
+    Values(std::make_tuple(std::string("\x30\x64", 2), std::string("\x30\x64", 2)),
+           std::make_tuple(std::string("\x00\x64", 2), std::string("\x64", 1))));
 
 }  // namespace
 }  // namespace testing

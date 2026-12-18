@@ -41,109 +41,100 @@ namespace {
 constexpr size_t kMaxBitwidth = 63;
 
 uint64_t value_from_bytes(const char *value, size_t nbytes) {
-  uint64_t v = 0;
-  for (size_t i = 0; i < nbytes; i++)
-    v = (v << 8) | static_cast<uint8_t>(value[i]);
-  return v;
+    uint64_t v = 0;
+    for (size_t i = 0; i < nbytes; i++) v = (v << 8) | static_cast<uint8_t>(value[i]);
+    return v;
 }
 
 void value_to_bytes(uint64_t v, size_t bitwidth, char *value) {
-  size_t nbytes = (bitwidth + 7) / 8;
-  for (size_t i = nbytes; i > 0; i--) {
-    value[i - 1] = static_cast<char>(v & 0xff);
-    v >>= 8;
-  }
-  // bits beyond the bitwidth are not part of the PI representation
-  size_t zero_nbits = nbytes * 8 - bitwidth;
-  value[0] &= static_cast<char>(0xff >> zero_nbits);
+    size_t nbytes = (bitwidth + 7) / 8;
+    for (size_t i = nbytes; i > 0; i--) {
+        value[i - 1] = static_cast<char>(v & 0xff);
+        v >>= 8;
+    }
+    // bits beyond the bitwidth are not part of the PI representation
+    size_t zero_nbits = nbytes * 8 - bitwidth;
+    value[0] &= static_cast<char>(0xff >> zero_nbits);
 }
 
-pi_status_t print_error(const std::string &r_name,
-                        const InvalidRegisterOperation &iro) {
-  const char *what =
-      _RegisterOperationErrorCode_VALUES_TO_NAMES.find(iro.code)->second;
-  std::cout << "Invalid register (" << r_name << ") operation ("
-            << iro.code << "): " << what << std::endl;
-  return static_cast<pi_status_t>(PI_STATUS_TARGET_ERROR + iro.code);
+pi_status_t print_error(const std::string &r_name, const InvalidRegisterOperation &iro) {
+    const char *what = _RegisterOperationErrorCode_VALUES_TO_NAMES.find(iro.code)->second;
+    std::cout << "Invalid register (" << r_name << ") operation (" << iro.code << "): " << what
+              << std::endl;
+    return static_cast<pi_status_t>(PI_STATUS_TARGET_ERROR + iro.code);
 }
 
 }  // namespace
 
 extern "C" {
 
-pi_status_t _pi_register_read(pi_session_handle_t session_handle,
-                              pi_dev_tgt_t dev_tgt, pi_p4_id_t register_id,
-                              size_t index, char *value) {
-  (void)session_handle;
+pi_status_t _pi_register_read(pi_session_handle_t session_handle, pi_dev_tgt_t dev_tgt,
+                              pi_p4_id_t register_id, size_t index, char *value) {
+    (void)session_handle;
 
-  pibmv2::device_info_t *d_info = pibmv2::get_device_info(dev_tgt.dev_id);
-  assert(d_info->assigned);
-  const pi_p4info_t *p4info = d_info->p4info;
-  std::string r_name(pi_p4info_register_name_from_id(p4info, register_id));
-  size_t bitwidth = pi_p4info_register_get_bitwidth(p4info, register_id);
-  if (bitwidth > kMaxBitwidth) return PI_STATUS_NOT_IMPLEMENTED_BY_TARGET;
+    pibmv2::device_info_t *d_info = pibmv2::get_device_info(dev_tgt.dev_id);
+    assert(d_info->assigned);
+    const pi_p4info_t *p4info = d_info->p4info;
+    std::string r_name(pi_p4info_register_name_from_id(p4info, register_id));
+    size_t bitwidth = pi_p4info_register_get_bitwidth(p4info, register_id);
+    if (bitwidth > kMaxBitwidth) return PI_STATUS_NOT_IMPLEMENTED_BY_TARGET;
 
-  BmRegisterValue v;
-  auto client = conn_mgr_client(pibmv2::conn_mgr_state, dev_tgt.dev_id);
-  try {
-    v = client.c->bm_register_read(0, r_name, index);
-  } catch (InvalidRegisterOperation &iro) {
-    return print_error(r_name, iro);
-  }
+    BmRegisterValue v;
+    auto client = conn_mgr_client(pibmv2::conn_mgr_state, dev_tgt.dev_id);
+    try {
+        v = client.c->bm_register_read(0, r_name, index);
+    } catch (InvalidRegisterOperation &iro) {
+        return print_error(r_name, iro);
+    }
 
-  value_to_bytes(static_cast<uint64_t>(v), bitwidth, value);
-  return PI_STATUS_SUCCESS;
+    value_to_bytes(static_cast<uint64_t>(v), bitwidth, value);
+    return PI_STATUS_SUCCESS;
 }
 
-pi_status_t _pi_register_write(pi_session_handle_t session_handle,
-                               pi_dev_tgt_t dev_tgt, pi_p4_id_t register_id,
-                               size_t index, const char *value) {
-  (void)session_handle;
+pi_status_t _pi_register_write(pi_session_handle_t session_handle, pi_dev_tgt_t dev_tgt,
+                               pi_p4_id_t register_id, size_t index, const char *value) {
+    (void)session_handle;
 
-  pibmv2::device_info_t *d_info = pibmv2::get_device_info(dev_tgt.dev_id);
-  assert(d_info->assigned);
-  const pi_p4info_t *p4info = d_info->p4info;
-  std::string r_name(pi_p4info_register_name_from_id(p4info, register_id));
-  size_t bitwidth = pi_p4info_register_get_bitwidth(p4info, register_id);
-  if (bitwidth > kMaxBitwidth) return PI_STATUS_NOT_IMPLEMENTED_BY_TARGET;
+    pibmv2::device_info_t *d_info = pibmv2::get_device_info(dev_tgt.dev_id);
+    assert(d_info->assigned);
+    const pi_p4info_t *p4info = d_info->p4info;
+    std::string r_name(pi_p4info_register_name_from_id(p4info, register_id));
+    size_t bitwidth = pi_p4info_register_get_bitwidth(p4info, register_id);
+    if (bitwidth > kMaxBitwidth) return PI_STATUS_NOT_IMPLEMENTED_BY_TARGET;
 
-  auto v = static_cast<BmRegisterValue>(
-      value_from_bytes(value, (bitwidth + 7) / 8));
-  auto client = conn_mgr_client(pibmv2::conn_mgr_state, dev_tgt.dev_id);
-  try {
-    client.c->bm_register_write(0, r_name, index, v);
-  } catch (InvalidRegisterOperation &iro) {
-    return print_error(r_name, iro);
-  }
+    auto v = static_cast<BmRegisterValue>(value_from_bytes(value, (bitwidth + 7) / 8));
+    auto client = conn_mgr_client(pibmv2::conn_mgr_state, dev_tgt.dev_id);
+    try {
+        client.c->bm_register_write(0, r_name, index, v);
+    } catch (InvalidRegisterOperation &iro) {
+        return print_error(r_name, iro);
+    }
 
-  return PI_STATUS_SUCCESS;
+    return PI_STATUS_SUCCESS;
 }
 
 // bmv2 holds the lock of the register array while writing the range, so the
 // write is atomic with respect to the data plane
-pi_status_t _pi_register_write_all(pi_session_handle_t session_handle,
-                                   pi_dev_tgt_t dev_tgt,
+pi_status_t _pi_register_write_all(pi_session_handle_t session_handle, pi_dev_tgt_t dev_tgt,
                                    pi_p4_id_t register_id, const char *value) {
-  (void)session_handle;
+    (void)session_handle;
 
-  pibmv2::device_info_t *d_info = pibmv2::get_device_info(dev_tgt.dev_id);
-  assert(d_info->assigned);
-  const pi_p4info_t *p4info = d_info->p4info;
-  std::string r_name(pi_p4info_register_name_from_id(p4info, register_id));
-  size_t bitwidth = pi_p4info_register_get_bitwidth(p4info, register_id);
-  if (bitwidth > kMaxBitwidth) return PI_STATUS_NOT_IMPLEMENTED_BY_TARGET;
-  size_t size = pi_p4info_register_get_size(p4info, register_id);
+    pibmv2::device_info_t *d_info = pibmv2::get_device_info(dev_tgt.dev_id);
+    assert(d_info->assigned);
+    const pi_p4info_t *p4info = d_info->p4info;
+    std::string r_name(pi_p4info_register_name_from_id(p4info, register_id));
+    size_t bitwidth = pi_p4info_register_get_bitwidth(p4info, register_id);
+    if (bitwidth > kMaxBitwidth) return PI_STATUS_NOT_IMPLEMENTED_BY_TARGET;
+    size_t size = pi_p4info_register_get_size(p4info, register_id);
 
-  auto v = static_cast<BmRegisterValue>(
-      value_from_bytes(value, (bitwidth + 7) / 8));
-  auto client = conn_mgr_client(pibmv2::conn_mgr_state, dev_tgt.dev_id);
-  try {
-    client.c->bm_register_write_range(0, r_name, 0, size, v);
-  } catch (InvalidRegisterOperation &iro) {
-    return print_error(r_name, iro);
-  }
+    auto v = static_cast<BmRegisterValue>(value_from_bytes(value, (bitwidth + 7) / 8));
+    auto client = conn_mgr_client(pibmv2::conn_mgr_state, dev_tgt.dev_id);
+    try {
+        client.c->bm_register_write_range(0, r_name, 0, size, v);
+    } catch (InvalidRegisterOperation &iro) {
+        return print_error(r_name, iro);
+    }
 
-  return PI_STATUS_SUCCESS;
+    return PI_STATUS_SUCCESS;
 }
-
 }

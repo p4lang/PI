@@ -33,33 +33,28 @@ extern "C" {
 
 // TODO(antonin): remnant of P4_14, remove?
 typedef enum {
-  PI_P4INFO_COUNTER_UNIT_BYTES = 0,
-  PI_P4INFO_COUNTER_UNIT_PACKETS,
-  PI_P4INFO_COUNTER_UNIT_BOTH
+    PI_P4INFO_COUNTER_UNIT_BYTES = 0,
+    PI_P4INFO_COUNTER_UNIT_PACKETS,
+    PI_P4INFO_COUNTER_UNIT_BOTH
 } pi_p4info_counter_unit_t;
 
-pi_p4_id_t pi_p4info_counter_id_from_name(const pi_p4info_t *p4info,
-                                          const char *name);
+pi_p4_id_t pi_p4info_counter_id_from_name(const pi_p4info_t *p4info, const char *name);
 
-const char *pi_p4info_counter_name_from_id(const pi_p4info_t *p4info,
-                                           pi_p4_id_t counter_id);
+const char *pi_p4info_counter_name_from_id(const pi_p4info_t *p4info, pi_p4_id_t counter_id);
 
-pi_p4_id_t pi_p4info_counter_get_direct(const pi_p4info_t *p4info,
-                                        pi_p4_id_t counter_id);
+pi_p4_id_t pi_p4info_counter_get_direct(const pi_p4info_t *p4info, pi_p4_id_t counter_id);
 
 pi_p4info_counter_unit_t pi_p4info_counter_get_unit(const pi_p4info_t *p4info,
                                                     pi_p4_id_t counter_id);
 
-size_t pi_p4info_counter_get_size(const pi_p4info_t *p4info,
-                                  pi_p4_id_t counter_id);
+size_t pi_p4info_counter_get_size(const pi_p4info_t *p4info, pi_p4_id_t counter_id);
 
 pi_p4_id_t pi_p4info_counter_begin(const pi_p4info_t *p4info);
 pi_p4_id_t pi_p4info_counter_next(const pi_p4info_t *p4info, pi_p4_id_t id);
 pi_p4_id_t pi_p4info_counter_end(const pi_p4info_t *p4info);
 
 pi_p4_id_t pi_p4info_direct_counter_begin(const pi_p4info_t *p4info);
-pi_p4_id_t pi_p4info_direct_counter_next(const pi_p4info_t *p4info,
-                                         pi_p4_id_t id);
+pi_p4_id_t pi_p4info_direct_counter_next(const pi_p4info_t *p4info, pi_p4_id_t id);
 pi_p4_id_t pi_p4info_direct_counter_end(const pi_p4info_t *p4info);
 
 #ifdef __cplusplus

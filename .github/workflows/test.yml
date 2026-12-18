@@ -59,7 +59,21 @@ jobs:
       run: |
         docker run -w /PI pi bash -c \
           'ec=0; uv run make check -j2 || ec=$?; (find . -name "test-suite.log" | xargs cat); exit $ec'
-# Comment this out until and unless we make it pass.
-#    - name: Check style
-#      run: |
-#        docker run -w /PI pi ./tools/check_style.sh
+
+  clang-format:
+    needs: check-changes
+    if: ${{ needs.check-changes.outputs.has_changes == 'yes' }}
+    name: Check C/C++ formatting
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install clang-format
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format-18
+      - name: Check formatting
+        run: |
+          git ls-files -z \
+            '*.c' '*.h' '*.cc' '*.cpp' '*.hpp' \
+            ':!third_party/**' ':!**/third_party/**' \
+            | xargs -0 clang-format-18 --dry-run --Werror

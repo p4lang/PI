@@ -28,27 +28,25 @@ namespace {
 
 // Saves the internal state of a stream and restores it in the destructor
 struct StreamStateSaver final {
-  explicit StreamStateSaver(std::ios &s)  // NOLINT(runtime/references)
-      : ref(s) {
-    state.copyfmt(s);
-  }
+    explicit StreamStateSaver(std::ios &s)  // NOLINT(runtime/references)
+        : ref(s) {
+        state.copyfmt(s);
+    }
 
-  ~StreamStateSaver() {
-    ref.copyfmt(state);
-  }
+    ~StreamStateSaver() { ref.copyfmt(state); }
 
-  std::ios &ref;
-  std::ios state{nullptr};
+    std::ios &ref;
+    std::ios state{nullptr};
 };
 
 }  // namespace
 
 std::ostream &operator<<(std::ostream &out, const Uint128 &n) {
-  StreamStateSaver state_saver(out);
-  out << "0x";
-  if (n.high_ == 0)
-    out << std::hex << n.low_;
-  else
-    out << std::hex << n.high_ << std::setw(16) << std::setfill('0') << n.low_;
-  return out;
+    StreamStateSaver state_saver(out);
+    out << "0x";
+    if (n.high_ == 0)
+        out << std::hex << n.low_;
+    else
+        out << std::hex << n.high_ << std::setw(16) << std::setfill('0') << n.low_;
+    return out;
 }

@@ -32,28 +32,26 @@ namespace proto {
 
 class LogWriterIface {
  public:
-  enum class Severity {
-    TRACE, DEBUG, INFO, WARN, ERROR, CRITICAL
-  };
+    enum class Severity { TRACE, DEBUG, INFO, WARN, ERROR, CRITICAL };
 
-  virtual ~LogWriterIface() { }
+    virtual ~LogWriterIface() {}
 
-  virtual void write(Severity severity, const char *msg) {
-    (void) severity;
-    (void) msg;
-  }
+    virtual void write(Severity severity, const char *msg) {
+        (void)severity;
+        (void)msg;
+    }
 };
 
 class LoggerConfig {
  public:
-  using Severity = LogWriterIface::Severity;
+    using Severity = LogWriterIface::Severity;
 
-  // configuration methods are not thread-safe
-  static void set_writer(std::shared_ptr<LogWriterIface> writer);
-  static void set_min_severity(Severity min_severity);
+    // configuration methods are not thread-safe
+    static void set_writer(std::shared_ptr<LogWriterIface> writer);
+    static void set_min_severity(Severity min_severity);
 
  private:
-  LoggerConfig();
+    LoggerConfig();
 };
 
 }  // namespace proto

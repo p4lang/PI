@@ -31,32 +31,24 @@
 extern "C" {
 #endif
 
-pi_p4_id_t pi_p4info_act_prof_id_from_name(const pi_p4info_t *p4info,
-                                           const char *name);
+pi_p4_id_t pi_p4info_act_prof_id_from_name(const pi_p4info_t *p4info, const char *name);
 
-const char *pi_p4info_act_prof_name_from_id(const pi_p4info_t *p4info,
-                                            pi_p4_id_t act_prof_id);
+const char *pi_p4info_act_prof_name_from_id(const pi_p4info_t *p4info, pi_p4_id_t act_prof_id);
 
-bool pi_p4info_act_prof_has_selector(const pi_p4info_t *p4info,
-                                     pi_p4_id_t act_prof_id);
+bool pi_p4info_act_prof_has_selector(const pi_p4info_t *p4info, pi_p4_id_t act_prof_id);
 
-const pi_p4_id_t *pi_p4info_act_prof_get_tables(const pi_p4info_t *p4info,
-                                                pi_p4_id_t act_prof_id,
+const pi_p4_id_t *pi_p4info_act_prof_get_tables(const pi_p4info_t *p4info, pi_p4_id_t act_prof_id,
                                                 size_t *num_tables);
 
-const pi_p4_id_t *pi_p4info_act_prof_get_actions(const pi_p4info_t *p4info,
-                                                 pi_p4_id_t act_prof_id,
+const pi_p4_id_t *pi_p4info_act_prof_get_actions(const pi_p4info_t *p4info, pi_p4_id_t act_prof_id,
                                                  size_t *num_actions);
 
-bool pi_p4info_act_prof_is_action_of(const pi_p4info_t *p4info,
-                                     pi_p4_id_t act_prof_id,
+bool pi_p4info_act_prof_is_action_of(const pi_p4info_t *p4info, pi_p4_id_t act_prof_id,
                                      pi_p4_id_t action_id);
 
-size_t pi_p4info_act_prof_max_size(const pi_p4info_t *p4info,
-                                   pi_p4_id_t act_prof_id);
+size_t pi_p4info_act_prof_max_size(const pi_p4info_t *p4info, pi_p4_id_t act_prof_id);
 
-size_t pi_p4info_act_prof_max_grp_size(const pi_p4info_t *p4info,
-                                       pi_p4_id_t act_prof_id);
+size_t pi_p4info_act_prof_max_grp_size(const pi_p4info_t *p4info, pi_p4_id_t act_prof_id);
 
 pi_p4_id_t pi_p4info_act_prof_begin(const pi_p4info_t *p4info);
 pi_p4_id_t pi_p4info_act_prof_next(const pi_p4info_t *p4info, pi_p4_id_t id);

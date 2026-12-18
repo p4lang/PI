@@ -25,35 +25,34 @@
 #include <uthash.h>
 
 struct p4info_name_hash_s {
-  const char *name;
-  pi_p4_id_t id;
-  UT_hash_handle hh;
+    const char *name;
+    pi_p4_id_t id;
+    UT_hash_handle hh;
 };
 
 void p4info_name_map_init(p4info_name_map_t *map) { map->hash = NULL; }
 
-int p4info_name_map_add(p4info_name_map_t *map, const char *name,
-                        pi_p4_id_t id) {
-  p4info_name_hash_t *hash;
-  HASH_FIND_STR(map->hash, name, hash);
-  if (hash) return 0;
-  hash = malloc(sizeof(*hash));
-  hash->name = name;
-  hash->id = id;
-  HASH_ADD_KEYPTR(hh, map->hash, hash->name, strlen(hash->name), hash);
-  return 1;
+int p4info_name_map_add(p4info_name_map_t *map, const char *name, pi_p4_id_t id) {
+    p4info_name_hash_t *hash;
+    HASH_FIND_STR(map->hash, name, hash);
+    if (hash) return 0;
+    hash = malloc(sizeof(*hash));
+    hash->name = name;
+    hash->id = id;
+    HASH_ADD_KEYPTR(hh, map->hash, hash->name, strlen(hash->name), hash);
+    return 1;
 }
 
 pi_p4_id_t p4info_name_map_get(const p4info_name_map_t *map, const char *name) {
-  p4info_name_hash_t *hash;
-  HASH_FIND_STR(map->hash, name, hash);
-  return (hash) ? hash->id : PI_INVALID_ID;
+    p4info_name_hash_t *hash;
+    HASH_FIND_STR(map->hash, name, hash);
+    return (hash) ? hash->id : PI_INVALID_ID;
 }
 
 void p4info_name_map_destroy(p4info_name_map_t *map) {
-  p4info_name_hash_t *hash, *tmp;
-  HASH_ITER(hh, map->hash, hash, tmp) {  // deletion-safe iteration
-    HASH_DEL(map->hash, hash);
-    free(hash);
-  }
+    p4info_name_hash_t *hash, *tmp;
+    HASH_ITER(hh, map->hash, hash, tmp) {  // deletion-safe iteration
+        HASH_DEL(map->hash, hash);
+        free(hash);
+    }
 }

@@ -24,7 +24,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-void _pi_assert(const char* expr, const char* file, int line) {
-  fprintf(stderr, "Assertion '%s' failed, file '%s' line %d", expr, file, line);
-  abort();
+void _pi_assert(const char *expr, const char *file, int line) {
+    fprintf(stderr, "Assertion '%s' failed, file '%s' line %d", expr, file, line);
+    abort();
 }

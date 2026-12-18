@@ -29,11 +29,8 @@ namespace proto {
 
 /* static */
 template <typename T>
-bool
-ServerConfigFromText<T>::parse(const std::string &config_text,
-                               T *server_config) {
-  return ::google::protobuf::TextFormat::ParseFromString(
-      config_text, server_config);
+bool ServerConfigFromText<T>::parse(const std::string &config_text, T *server_config) {
+    return ::google::protobuf::TextFormat::ParseFromString(config_text, server_config);
 }
 
 template class ServerConfigFromText<p4::server::v1::Config>;
@@ -43,4 +40,3 @@ template class ServerConfigFromText<p4::server::v1::Config>;
 }  // namespace fe
 
 }  // namespace pi
-

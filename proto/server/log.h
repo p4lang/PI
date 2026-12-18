@@ -32,6 +32,7 @@
 #define ENABLE_SIMPLELOG false
 #endif
 
-#define SIMPLELOG if (ENABLE_SIMPLELOG) std::cout
+#define SIMPLELOG \
+    if (ENABLE_SIMPLELOG) std::cout
 
 #endif  // PROTO_SERVER_LOG_H_

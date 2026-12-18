@@ -35,34 +35,32 @@ typedef uint16_t pi_clone_session_id_t;
 typedef int32_t pi_clone_port_t;
 
 typedef enum {
-  PI_CLONE_DIRECTION_NONE = 0,
-  PI_CLONE_DIRECTION_I2E,
-  PI_CLONE_DIRECTION_E2E,
-  PI_CLONE_DIRECTION_BOTH,
+    PI_CLONE_DIRECTION_NONE = 0,
+    PI_CLONE_DIRECTION_I2E,
+    PI_CLONE_DIRECTION_E2E,
+    PI_CLONE_DIRECTION_BOTH,
 } pi_clone_direction_t;
 
 typedef struct {
-  pi_clone_direction_t direction;
-  pi_port_t eg_port;
-  bool eg_port_valid;
-  pi_mc_grp_id_t mc_grp_id;
-  bool mc_grp_id_valid;
-  bool copy_to_cpu;
-  uint16_t max_packet_length;  // 0 means no truncation
-  uint32_t cos;
+    pi_clone_direction_t direction;
+    pi_port_t eg_port;
+    bool eg_port_valid;
+    pi_mc_grp_id_t mc_grp_id;
+    bool mc_grp_id_valid;
+    bool copy_to_cpu;
+    uint16_t max_packet_length;  // 0 means no truncation
+    uint32_t cos;
 } pi_clone_session_config_t;
 
 //! Enables a cloning session. Is allowed to fail if multicast group does not
 //! exist (we leave it up to the target).
-pi_status_t pi_clone_session_set(
-    pi_session_handle_t session_handle, pi_dev_tgt_t dev_tgt,
-    pi_clone_session_id_t clone_session_id,
-    const pi_clone_session_config_t *clone_session_config);
+pi_status_t pi_clone_session_set(pi_session_handle_t session_handle, pi_dev_tgt_t dev_tgt,
+                                 pi_clone_session_id_t clone_session_id,
+                                 const pi_clone_session_config_t *clone_session_config);
 
 //! Resets state for a clone session. We exect this to succeed even if the
 //! session does not "exist", i.e. was not previously set.
-pi_status_t pi_clone_session_reset(pi_session_handle_t session_handle,
-                                   pi_dev_tgt_t dev_tgt,
+pi_status_t pi_clone_session_reset(pi_session_handle_t session_handle, pi_dev_tgt_t dev_tgt,
                                    pi_clone_session_id_t clone_session_id);
 
 #ifdef __cplusplus
