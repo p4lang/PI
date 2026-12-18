@@ -91,7 +91,8 @@ class StreamReceiver {
  public:
     explicit StreamReceiver(pi::fe::proto::DeviceMgr *mgr) {
         mgr->stream_message_response_register_cb(
-            [this](device_id_t, p4::v1::StreamMessageResponse *msg, void *) {
+            [this](pi::fe::proto::DeviceMgr::device_id_t, p4::v1::StreamMessageResponse *msg,
+                   void *) {
                 if (msg->update_case() != details::OneOfCase<T>::value) return;
                 Lock lock(mutex);
                 msgs.push(details::OneOfCase<T>::from(msg));
