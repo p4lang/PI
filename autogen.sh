@@ -17,4 +17,9 @@
 
 # Antonin Bas (antonin@barefootnetworks.com)
 
+cat >&2 <<'EOF'
+WARNING: The autotools build system for PI is deprecated and will be removed in a future release.
+Please migrate to CMake (e.g., `cmake -S . -B build && cmake --build build`).
+EOF
+
 exec autoreconf -fi

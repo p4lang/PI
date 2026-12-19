@@ -20,13 +20,13 @@ jobs:
     name: Check whether tests need to be run based on diff
     runs-on: [ubuntu-latest]
     steps:
-    - uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-    - uses: antrea-io/has-changes@v2
-      id: check_diff
-      with:
-        paths-ignore: docs/* *.md bazel/*
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: antrea-io/has-changes@v2
+        id: check_diff
+        with:
+          paths-ignore: docs/* *.md bazel/*
     outputs:
       has_changes: ${{ steps.check_diff.outputs.has_changes }}
 
@@ -37,29 +37,38 @@ jobs:
     strategy:
       matrix:
         include:
-        - cxx: g++
-          cc: gcc
-        - cxx: clang++
-          cc: clang
+          - cxx: g++
+            cc: gcc
+          - cxx: clang++
+            cc: clang
     steps:
-    - uses: actions/checkout@v7
-      with:
-        submodules: 'recursive'
-    - name: Build test Docker image
-      env:
-        CC: ${{ matrix.cc }}
-        CXX: ${{ matrix.cxx }}
-      run: |
-        docker build -t pi --build-arg IMAGE_TYPE=test --build-arg CC=$CC --build-arg CXX=$CXX -f Dockerfile.bmv2 .
-    - name: Run unit tests
-      run: |
-        docker run -w /PI pi bash -c \
-          'uv run ./proto/ptf/base_test.py'
-    - name: Run tests
-      run: |
-        docker run -w /PI pi bash -c \
-          'ec=0; uv run make check -j2 || ec=$?; (find . -name "test-suite.log" | xargs cat); exit $ec'
-# Comment this out until and unless we make it pass.
-#    - name: Check style
-#      run: |
-#        docker run -w /PI pi ./tools/check_style.sh
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+      - name: Build test Docker image
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: |
+          docker build -t pi --build-arg IMAGE_TYPE=test --build-arg CC=$CC --build-arg CXX=$CXX -f Dockerfile.bmv2 .
+      - name: Run unit tests
+        run: |
+          docker run -w /PI pi bash -c \
+            'uv run ./proto/ptf/base_test.py'
+      - name: Run tests
+        run: |
+          docker run -w /PI pi bash -c \
+            'ctest --test-dir build --output-on-failure -j2'
+
+  docker-build:
+    needs: check-changes
+    if: ${{ needs.check-changes.outputs.has_changes == 'yes' }}
+    name: Verify default Dockerfile build
+    runs-on: [ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+      - name: Build default Docker image
+        run: |
+          docker build -t pi-default -f Dockerfile .

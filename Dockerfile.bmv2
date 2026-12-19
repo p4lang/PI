@@ -21,10 +21,8 @@ LABEL description="This Docker image includes all of the PI artifacts, \
 including the Thrift-based PI implementation for the bmv2 backend. It is \
 currently used to run CI tests."
 
-# Default to using 2 make jobs, which is a good default for CI. If you're
-# building locally or you know there are more cores available, you may want to
-# override this.
-ARG MAKEFLAGS=-j2
+# Default to using 2 build jobs, which is a good default for CI.
+ARG CMAKE_BUILD_PARALLEL_LEVEL=2
 
 # Select the type of image we're building. Use `build` for a normal build, which
 # is optimized for image size. Use `test` if this image will be used for
@@ -36,22 +34,19 @@ ARG IMAGE_TYPE=build
 ARG CC=gcc
 ARG CXX=g++
 
-ENV PI_DEPS automake \
-            build-essential \
-            python3-dev \
+ENV PI_DEPS build-essential \
             clang \
             clang-format \
+            cmake \
+            doxygen \
             g++ \
             libboost-dev \
             libboost-system-dev \
             libboost-thread-dev \
-            libtool \
-            libtool-bin \
-            pkg-config \
-            libreadline-dev \
             libpcap-dev \
-            libmicrohttpd-dev \
-            doxygen \
+            ninja-build \
+            pkg-config \
+            python3-dev \
             valgrind
 ENV PI_RUNTIME_DEPS libboost-system1.83.0 \
                     libboost-thread1.83.0 \
@@ -64,11 +59,20 @@ COPY . /PI/
 WORKDIR /PI/
 RUN apt-get update && \
     apt-get install -y --no-install-recommends $PI_DEPS $PI_RUNTIME_DEPS && \
-    ./autogen.sh && \
-    ./configure --enable-Werror --with-bmv2 --with-proto --with-cli --with-internal-rpc --with-sysrepo --with-python-prefix=${VIRTUAL_ENV} && \
-    ./proto/sysrepo/install_yangs.sh && \
-    make && \
-    make install-strip && \
+    PY="${VIRTUAL_ENV:+${VIRTUAL_ENV}/bin/python}" && \
+    PYTHON_SITE=$(${PY:-python3} -c "import sysconfig; print(sysconfig.get_path('purelib'))") && \
+    cmake -S . -B build -G Ninja \
+      -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+      -DCMAKE_INSTALL_PREFIX=/usr/local \
+      -DPI_ENABLE_WERROR=ON \
+      -DPI_WITH_BMV2=ON \
+      -DPI_WITH_PROTO=ON \
+      -DPI_WITH_SYSREPO=ON \
+      -DPI_PYTHON_INSTALL_DIR="$PYTHON_SITE" && \
+    bash build/proto/sysrepo/install_yangs.sh && \
+    cmake --build build && \
+    cmake --install build --strip && \
+    ldconfig && \
     uv pip install ptf scapy grpcio googleapis-common-protos protobuf==3.20 p4runtime && \
     ((test "$IMAGE_TYPE" = "build" && \
       apt-get purge -y $PI_DEPS && \

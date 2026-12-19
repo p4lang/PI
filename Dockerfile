@@ -21,10 +21,8 @@ LABEL description="This Docker image includes only the most widely-used PI \
 artifacts: PI core and P4Runtime. It does not include the Thrift-based PI \
 implementation for the bmv2 backend."
 
-# Default to using 2 make jobs, which is a good default for CI. If you're
-# building locally or you know there are more cores available, you may want to
-# override this.
-ARG MAKEFLAGS=-j2
+# Default to using 2 build jobs, which is a good default for CI.
+ARG CMAKE_BUILD_PARALLEL_LEVEL=2
 
 # Select the type of image we're building. Use `build` for a normal build, which
 # is optimized for image size. Use `test` if this image will be used for
@@ -32,15 +30,15 @@ ARG MAKEFLAGS=-j2
 # removed from the image.
 ARG IMAGE_TYPE=build
 
-ENV PI_DEPS automake \
-            build-essential \
-            python3-dev \
+ENV PI_DEPS build-essential \
+            cmake \
             g++ \
             libboost-dev \
             libboost-system-dev \
             libboost-thread-dev \
-            libtool \
-            pkg-config
+            ninja-build \
+            pkg-config \
+            python3-dev
 ENV PI_RUNTIME_DEPS libboost-system1.83.0 \
                     libboost-thread1.83.0 \
                     python3 \
@@ -50,10 +48,19 @@ COPY . /PI/
 WORKDIR /PI/
 RUN apt-get update && \
     apt-get install -y --no-install-recommends $PI_DEPS $PI_RUNTIME_DEPS && \
-    ./autogen.sh && \
-    ./configure --enable-Werror --without-bmv2 --without-internal-rpc --without-cli --with-proto --with-sysrepo --with-python-prefix=${VIRTUAL_ENV} && \
-    make && \
-    make install-strip && \
+    PY="${VIRTUAL_ENV:+${VIRTUAL_ENV}/bin/python}" && \
+    PYTHON_SITE=$(${PY:-python3} -c "import sysconfig; print(sysconfig.get_path('purelib'))") && \
+    cmake -S . -B build -G Ninja \
+      -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+      -DCMAKE_INSTALL_PREFIX=/usr/local \
+      -DPI_ENABLE_WERROR=ON \
+      -DPI_WITH_BMV2=OFF \
+      -DPI_WITH_PROTO=ON \
+      -DPI_WITH_SYSREPO=ON \
+      -DPI_PYTHON_INSTALL_DIR="$PYTHON_SITE" && \
+    cmake --build build && \
+    cmake --install build --strip && \
+    ldconfig && \
     uv pip install ptf scapy grpcio googleapis-common-protos protobuf==3.20 p4runtime && \
     ((test "$IMAGE_TYPE" = "build" && \
       apt-get purge -y $PI_DEPS && \
