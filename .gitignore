@@ -71,3 +71,6 @@ core
 
 # Bazel build directories
 bazel-*
+
+# CMake build directory
+/build/
