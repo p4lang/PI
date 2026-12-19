@@ -52,6 +52,7 @@ function(pi_enable_warnings target)
     -Wall -Wextra
     $<$<BOOL:${PI_ENABLE_WERROR}>:-Werror>
     $<$<AND:$<COMPILE_LANGUAGE:C>,$<C_COMPILER_ID:Clang>>:-Wno-tautological-constant-out-of-range-compare>
+    $<$<AND:$<COMPILE_LANGUAGE:C>,$<C_COMPILER_ID:Clang>>:-Wno-typedef-redefinition>
   )
 endfunction()
 
