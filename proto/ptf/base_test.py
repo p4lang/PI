@@ -180,6 +180,7 @@ class _AssertP4RuntimeErrorContext(object):
 
     def __init__(self, test_case, error_code=None, msg_regexp=None):
         self.failureException = test_case.failureException
+        self.expected = P4RuntimeWriteException
         self.error_code = error_code
         self.msg_regexp = msg_regexp
 
@@ -199,20 +200,22 @@ class _AssertP4RuntimeErrorContext(object):
             return False
         self.exception = exc_value  # store for later retrieval
 
-        if self.error_code is None:
+        if self.error_code is None and self.msg_regexp is None:
             return True
 
-        expected_code_name = code_pb2._CODE.values_by_number[
-            self.error_code].name
         # guaranteed to have at least one element
         _, p4_error = exc_value.errors[0]
-        code_name = code_pb2._CODE.values_by_number[
-            p4_error.canonical_code].name
-        if p4_error.canonical_code != self.error_code:
-            # not the expected error code
-            raise self.failureException(
-                "Invalid P4Runtime error code: expected {} but got {}".format(
-                    expected_code_name, code_name))
+        if self.error_code is not None:
+            expected_code_name = code_pb2._CODE.values_by_number[
+                self.error_code].name
+            code_name = code_pb2._CODE.values_by_number[
+                p4_error.canonical_code].name
+            if p4_error.canonical_code != self.error_code:
+                # not the expected error code
+                raise self.failureException(
+                    "Invalid P4Runtime error code: "
+                    "expected {} but got {}".format(
+                        expected_code_name, code_name))
 
         if self.msg_regexp is None:
             return True
@@ -220,7 +223,7 @@ class _AssertP4RuntimeErrorContext(object):
         if not self.msg_regexp.search(p4_error.message):
             raise self.failureException(
                 "Invalid P4Runtime error msg: '{}' does not match '{}'".format(
-                self.msg_regexp.pattern, p4_error.message))
+                    self.msg_regexp.pattern, p4_error.message))
         return True
 
 # This code is common to all tests. setUp() is invoked at the beginning of the
@@ -748,6 +751,93 @@ class TestMacToBinary(unittest.TestCase):
             mac_to_binary('00:de:ad:be:ef:gg')
         with self.assertRaises(ValueError):
             mac_to_binary('00:de:ad:be:ef:256')
+
+
+class _FakeRpcError(object):
+    def __init__(self, canonical_code, message):
+        status = status_pb2.Status()
+        p4_error = p4runtime_pb2.Error()
+        p4_error.canonical_code = canonical_code
+        p4_error.message = message
+        status.details.add().Pack(p4_error)
+        self._metadata = [
+            ("grpc-status-details-bin", status.SerializeToString())
+        ]
+
+    def code(self):
+        return grpc.StatusCode.UNKNOWN
+
+    def trailing_metadata(self):
+        return self._metadata
+
+
+class TestAssertP4RuntimeError(unittest.TestCase):
+    def _raise_write_error(self, canonical_code, message):
+        raise P4RuntimeWriteException(_FakeRpcError(canonical_code, message))
+
+    def test_not_raised(self):
+        """Test failure message when no P4RuntimeWriteException is raised"""
+        with self.assertRaises(AssertionError) as cm:
+            with P4RuntimeTest.assertP4RuntimeError(self):
+                pass
+        self.assertEqual(
+            str(cm.exception), "P4RuntimeWriteException not raised")
+
+        with self.assertRaises(AssertionError) as cm:
+            with P4RuntimeTest.assertP4RuntimeError(
+                    self, code_pb2.INVALID_ARGUMENT):
+                pass
+        self.assertEqual(
+            str(cm.exception), "P4RuntimeWriteException not raised")
+
+        with self.assertRaises(AssertionError) as cm:
+            with P4RuntimeTest.assertP4RuntimeError(
+                    self, msg_regexp="bad entry"):
+                pass
+        self.assertEqual(
+            str(cm.exception), "P4RuntimeWriteException not raised")
+
+    def test_msg_regexp_only(self):
+        """Test assertP4RuntimeError with msg_regexp only (code=None)"""
+        with P4RuntimeTest.assertP4RuntimeError(
+                self, msg_regexp="bad entry") as ctx:
+            self._raise_write_error(
+                code_pb2.INVALID_ARGUMENT, "this is a bad entry")
+        self.assertIsInstance(ctx.exception, P4RuntimeWriteException)
+
+        with self.assertRaises(AssertionError) as cm:
+            with P4RuntimeTest.assertP4RuntimeError(
+                    self, msg_regexp="bad entry"):
+                self._raise_write_error(
+                    code_pb2.INVALID_ARGUMENT, "different error")
+        self.assertIn("Invalid P4Runtime error msg", str(cm.exception))
+
+    def test_code_and_msg_regexp(self):
+        """Test assertP4RuntimeError with both error code and msg_regexp"""
+        with P4RuntimeTest.assertP4RuntimeError(
+                self, code_pb2.ALREADY_EXISTS, msg_regexp="duplicate"):
+            self._raise_write_error(
+                code_pb2.ALREADY_EXISTS, "duplicate table entry")
+
+        with self.assertRaises(AssertionError) as cm:
+            with P4RuntimeTest.assertP4RuntimeError(
+                    self, code_pb2.ALREADY_EXISTS, msg_regexp="duplicate"):
+                self._raise_write_error(
+                    code_pb2.INVALID_ARGUMENT, "duplicate table entry")
+        self.assertIn("Invalid P4Runtime error code", str(cm.exception))
+
+        with self.assertRaises(AssertionError) as cm:
+            with P4RuntimeTest.assertP4RuntimeError(
+                    self, code_pb2.ALREADY_EXISTS, msg_regexp="duplicate"):
+                self._raise_write_error(
+                    code_pb2.ALREADY_EXISTS, "other message")
+        self.assertIn("Invalid P4Runtime error msg", str(cm.exception))
+
+    def test_unexpected_exception_propagates(self):
+        """Test non-P4RuntimeWriteException errors are not swallowed"""
+        with self.assertRaises(ValueError):
+            with P4RuntimeTest.assertP4RuntimeError(self):
+                raise ValueError("unexpected")
 
 
 if __name__ == '__main__':
