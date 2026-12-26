@@ -34,7 +34,8 @@ void p4info_common_push_back_annotation(p4info_common_t *common,
 char const *const *p4info_common_annotations(p4info_common_t *common,
                                              size_t *num_annotations);
 
-void p4info_common_push_back_alias(p4info_common_t *common, const char *alias);
+// Takes ownership of heap-allocated `alias`.
+void p4info_common_push_back_alias(p4info_common_t *common, char *alias);
 
 char const *const *p4info_common_aliases(p4info_common_t *common,
                                          size_t *num_aliases);

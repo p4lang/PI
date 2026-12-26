@@ -367,6 +367,22 @@ TEST(P4InfoProtoConvertRegistersTest, Types) {
   EXPECT_EQ(12, r_int.type_spec().bitstring().bit().bitwidth());
 }
 
+TEST(P4InfoProtoConvertAliasTest, AliasOutlivesProto) {
+  const pi_p4_id_t a_id = (PI_ACTION_ID << 24) | 1;
+  const std::string alias_name = "action_alias_longer_than_sso_buffer";
+  pi_p4info_t *p4info;
+  {
+    p4::config::v1::P4Info input_proto;
+    auto *action = input_proto.add_actions();
+    action->mutable_preamble()->set_id(a_id);
+    action->mutable_preamble()->set_name("a0");
+    action->mutable_preamble()->set_alias(alias_name);
+    ASSERT_TRUE(pi::p4info::p4info_proto_reader(input_proto, &p4info));
+  }
+  EXPECT_EQ(a_id, pi_p4info_action_id_from_name(p4info, alias_name.c_str()));
+  pi_destroy_config(p4info);
+}
+
 }  // namespace
 }  // namespace testing
 }  // namespace proto

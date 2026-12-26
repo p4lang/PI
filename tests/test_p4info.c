@@ -599,6 +599,56 @@ TEST(P4Info, ActProfsStress) {
   }
 }
 
+TEST(P4Info, AliasLifetime) {
+  pi_p4info_action_init(p4info, 1);
+  pi_p4info_table_init(p4info, 0);
+  pi_p4info_act_prof_init(p4info, 0);
+  pi_p4info_counter_init(p4info, 0);
+  pi_p4info_direct_counter_init(p4info, 0);
+  pi_p4info_meter_init(p4info, 0);
+  pi_p4info_direct_meter_init(p4info, 0);
+  pi_p4info_register_init(p4info, 0);
+  pi_p4info_digest_init(p4info, 0);
+
+  const pi_p4_id_t a_id = pi_make_action_id(1);
+  pi_p4info_action_add(p4info, a_id, "a0", 0);
+
+  char alias[32] = "a0_alias_long_enough";
+  TEST_ASSERT_EQUAL(PI_STATUS_SUCCESS,
+                    pi_p4info_add_alias(p4info, a_id, alias));
+  // Mutate caller's writable buffer to deterministically verify ownership
+  strcpy(alias, "overwritten_alias");
+
+  TEST_ASSERT_EQUAL_UINT(
+      a_id, pi_p4info_action_id_from_name(p4info, "a0_alias_long_enough"));
+  TEST_ASSERT_EQUAL_UINT(PI_INVALID_ID, pi_p4info_action_id_from_name(
+                                            p4info, "overwritten_alias"));
+  TEST_ASSERT_EQUAL(PI_STATUS_ALIAS_ALREADY_EXISTS,
+                    pi_p4info_add_alias(p4info, a_id, "a0_alias_long_enough"));
+
+  size_t num_aliases = 0;
+  char const *const *aliases =
+      pi_p4info_get_aliases(p4info, a_id, &num_aliases);
+  TEST_ASSERT_EQUAL_UINT(1u, num_aliases);
+  TEST_ASSERT_EQUAL_STRING("a0_alias_long_enough", aliases[0]);
+
+  // Round-trip through native JSON, where cJSON frees parsed alias strings
+  char *dump = pi_serialize_config(p4info, 0);
+  TEST_ASSERT_NOT_NULL(dump);
+  pi_p4info_t *p4info_new;
+  TEST_ASSERT_EQUAL(
+      PI_STATUS_SUCCESS,
+      pi_add_config(dump, PI_CONFIG_TYPE_NATIVE_JSON, &p4info_new));
+  pi_free_serialized_config(dump);
+
+  TEST_ASSERT_EQUAL_UINT(
+      a_id, pi_p4info_action_id_from_name(p4info_new, "a0_alias_long_enough"));
+  TEST_ASSERT_EQUAL(
+      PI_STATUS_ALIAS_ALREADY_EXISTS,
+      pi_p4info_add_alias(p4info_new, a_id, "a0_alias_long_enough"));
+  TEST_ASSERT_EQUAL(PI_STATUS_SUCCESS, pi_destroy_config(p4info_new));
+}
+
 TEST_GROUP_RUNNER(P4Info) {
   RUN_TEST_CASE(P4Info, Actions);
   RUN_TEST_CASE(P4Info, ActionsInvalidId);
@@ -612,6 +662,7 @@ TEST_GROUP_RUNNER(P4Info) {
   RUN_TEST_CASE(P4Info, Registers);
   RUN_TEST_CASE(P4Info, RegistersMissing);
   RUN_TEST_CASE(P4Info, ActProfsStress);
+  RUN_TEST_CASE(P4Info, AliasLifetime);
 }
 
 void test_p4info() { RUN_TEST_GROUP(P4Info); }

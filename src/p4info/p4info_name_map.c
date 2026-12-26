@@ -22,6 +22,8 @@
 
 #include "p4info_name_map.h"
 
+#include <stdlib.h>
+#include <string.h>
 #include <uthash.h>
 
 struct p4info_name_hash_s {
@@ -38,6 +40,7 @@ int p4info_name_map_add(p4info_name_map_t *map, const char *name,
   HASH_FIND_STR(map->hash, name, hash);
   if (hash) return 0;
   hash = malloc(sizeof(*hash));
+  if (!hash) return -1;
   hash->name = name;
   hash->id = id;
   HASH_ADD_KEYPTR(hh, map->hash, hash->name, strlen(hash->name), hash);
