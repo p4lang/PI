@@ -2,18 +2,81 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-name: Labeler
+name: Label issues and pull requests
 
 on:
+  issues:
+    types: [opened, edited]
   pull_request_target:
-    types: [opened, synchronize]
+    types: [opened, edited, synchronize]
 
 permissions:
   contents: read
-  pull-requests: write
+  issues: write
+  pull-requests: read
 
 jobs:
   label:
+    if: >-
+      github.repository == 'p4lang/PI' &&
+      (github.event.action != 'edited' || github.event.changes.title != null)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/labeler@v7
+      # Use only GitHub metadata and the base branch's rules. Never check out PR code.
+      - name: Label pull requests by changed files
+        if: github.event_name == 'pull_request_target' && github.event.action != 'edited'
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7
+
+      - name: Apply title tags and issue types
+        if: github.event.action != 'synchronize'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        with:
+          script: |
+            const {issue, pull_request: pr} = context.payload;
+            const item = pr ?? issue;
+            const params = {...context.repo, issue_number: item.number};
+            const topics = new Map([
+              ['core', 'core'],
+              ['p4info', 'p4info'],
+              ['p4runtime', 'p4runtime'],
+              ['grpc', 'grpc'],
+              ['gnmi', 'gnmi'],
+              ['sysrepo', 'gnmi'],
+              ['bmv2', 'bmv2'],
+              ['rpc', 'rpc'],
+              ['cli', 'runtime-cli'],
+              ['runtime-cli', 'runtime-cli'],
+              ['docs', 'documentation'],
+              ['documentation', 'documentation'],
+              ['dependencies', 'dependencies'],
+              ['infra', 'infrastructure'],
+              ['infrastructure', 'infrastructure'],
+              ['build', 'infrastructure'],
+              ['cmake', 'infrastructure'],
+              ['autoconf', 'infrastructure'],
+              ['autotools', 'infrastructure'],
+              ['bazel', 'infrastructure'],
+              ['ci', 'infrastructure'],
+              ['ptf', 'infrastructure'],
+              ['tests', 'infrastructure'],
+              ['question', 'question'],
+            ]);
+            const types = new Map([['bug', 'Bug'], ['feature', 'Feature'], ['task', 'Task']]);
+            const labels = new Set();
+            const requestedTypes = new Set();
+            const title = item.title.toLowerCase();
+            for (const [, bracket, prefix] of title.matchAll(/\[([\w-]+)\]|^([\w-]+):/g)) {
+              const tag = bracket ?? prefix;
+              if (topics.has(tag)) labels.add(topics.get(tag));
+              if (types.has(tag)) requestedTypes.add(types.get(tag));
+            }
+            for (const label of item.labels) labels.delete(label.name);
+            if (labels.size) {
+              await github.rest.issues.addLabels({...params, labels: [...labels]});
+            }
+            if (!pr && requestedTypes.size === 1) {
+              const {data} = await github.rest.issues.get(params);
+              if (!data.type) {
+                await github.rest.issues.update({...params, type: [...requestedTypes][0]});
+              }
+            }
