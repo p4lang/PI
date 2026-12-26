@@ -25,8 +25,11 @@ test_read_file \
 test_getnetv \
 test_p4info \
 test_frontends_generic \
-test_rpc_target \
-test_param_to_bytes
+test_rpc_target
+
+if WITH_CLI
+TESTS += test_param_to_bytes
+endif
 
 common_source = main.c utils.c utils.h
 
@@ -59,9 +62,12 @@ $(top_builddir)/lib/libpitoolkit.la \
 $(top_builddir)/targets/rpc/libpi_rpc.la \
 -lnanomsg -lpthread
 
-test_param_to_bytes_SOURCES = $(common_source) test_param_to_bytes.c $(top_srcdir)/CLI/utils.c
+if WITH_CLI
+test_param_to_bytes_SOURCES = \
+$(common_source) test_param_to_bytes.c $(top_srcdir)/CLI/utils.c
 test_param_to_bytes_CPPFLAGS = $(AM_CPPFLAGS) -DTEST_PARAM_TO_BYTES -I$(top_srcdir)
 test_param_to_bytes_LDADD = $(LDADD) -lreadline
+endif
 
 test_all_SOURCES = $(common_source) \
 test_bmv2_json_reader.c \
@@ -93,8 +99,11 @@ test_getnetv \
 test_p4info \
 test_frontends_generic \
 test_rpc_target \
-test_param_to_bytes \
 test_all
+
+if WITH_CLI
+check_PROGRAMS += test_param_to_bytes
+endif
 
 EXTRA_DIST = \
 testdata/simple_router.json \

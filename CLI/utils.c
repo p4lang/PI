@@ -172,7 +172,7 @@ static char char2digit(char c, int *err) {
   return 0;
 }
 
-static int hexstr_to_bytes(char *param, char *bytes, size_t max_s) {
+static int hexstr_to_bytes(const char *param, char *bytes, size_t max_s) {
   int err = 0;
   size_t idx = 0;
   size_t s = strlen(param);
@@ -204,30 +204,24 @@ static int hexstr_to_bytes(char *param, char *bytes, size_t max_s) {
 
 int param_to_bytes(const char *param, char *bytes, size_t bitwidth) {
   size_t s = (bitwidth + 7) / 8;
-  // making a copy, so that we can call strtok on it
-  // size the buffer to the input: a fixed-size buffer would silently truncate
-  // long inputs instead of rejecting them
-  char *param_copy = strdup(param);
-  if (param_copy == NULL) return 1;
-  if (bitwidth == 32) {
-    if (!try_to_parse_ipv4(param_copy, bytes)) {
-      free(param_copy);
-      return 0;
+  if (bitwidth == 32 || bitwidth == 48 || bitwidth == 128) {
+    // Parse into a scratch copy because strtok_r mutates it in place; if
+    // address parsing fails, fall back to hexstr_to_bytes on the untouched
+    // original input.
+    char *param_copy = strdup(param);
+    if (param_copy == NULL) return 1;
+    int parsed = 1;
+    if (bitwidth == 32) {
+      parsed = try_to_parse_ipv4(param_copy, bytes);
+    } else if (bitwidth == 48) {
+      parsed = try_to_parse_macAddr(param_copy, bytes);
+    } else {
+      parsed = try_to_parse_ipv6(param_copy, bytes);
     }
-  } else if (bitwidth == 48) {
-    if (!try_to_parse_macAddr(param_copy, bytes)) {
-      free(param_copy);
-      return 0;
-    }
-  } else if (bitwidth == 128) {
-    if (!try_to_parse_ipv6(param_copy, bytes)) {
-      free(param_copy);
-      return 0;
-    }
+    free(param_copy);
+    if (!parsed) return 0;
   }
-  int ret = hexstr_to_bytes(param_copy, bytes, s);
-  free(param_copy);
-  return ret;
+  return hexstr_to_bytes(param, bytes, s);
 }
 
 static char *complete_p4_res(const char *text, int len, int state,

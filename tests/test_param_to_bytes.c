@@ -114,6 +114,52 @@ TEST(ParamToBytes, OverlongRejected) {
   TEST_ASSERT_EQUAL_INT(1, param_to_bytes(param, (char *)out, 512));
 }
 
+// Malformed IPv4/MAC/IPv6 inputs must be rejected rather than falling back to
+// hexstr_to_bytes on a strtok_r-mutated buffer.
+TEST(ParamToBytes, MalformedAddressesRejected) {
+  unsigned char ipv4_out[4] = {0};
+  TEST_ASSERT_EQUAL_INT(1, param_to_bytes("1.2.3", (char *)ipv4_out, 32));
+  TEST_ASSERT_EQUAL_INT(1, param_to_bytes("1.2.3.4.5", (char *)ipv4_out, 32));
+  TEST_ASSERT_EQUAL_INT(1, param_to_bytes("256.0.0.1", (char *)ipv4_out, 32));
+
+  unsigned char mac_out[6] = {0};
+  TEST_ASSERT_EQUAL_INT(1, param_to_bytes("aa:bb", (char *)mac_out, 48));
+  TEST_ASSERT_EQUAL_INT(1,
+                        param_to_bytes("1:2:3:4:5:6:7", (char *)mac_out, 48));
+  TEST_ASSERT_EQUAL_INT(
+      1, param_to_bytes("00:11:22:33:44:gg", (char *)mac_out, 48));
+
+  unsigned char ipv6_out[16] = {0};
+  TEST_ASSERT_EQUAL_INT(
+      1, param_to_bytes("2001:db8::g", (char *)ipv6_out, 128));
+}
+
+TEST(ParamToBytes, ValidAddressesAndHexFallback) {
+  unsigned char ipv4_out[4] = {0};
+  const unsigned char expected_ipv4[4] = {10, 0, 0, 1};
+  TEST_ASSERT_EQUAL_INT(0, param_to_bytes("10.0.0.1", (char *)ipv4_out, 32));
+  TEST_ASSERT_EQUAL_MEMORY(expected_ipv4, ipv4_out, sizeof(expected_ipv4));
+  TEST_ASSERT_EQUAL_INT(0, param_to_bytes("0x0a000001", (char *)ipv4_out, 32));
+  TEST_ASSERT_EQUAL_MEMORY(expected_ipv4, ipv4_out, sizeof(expected_ipv4));
+
+  unsigned char mac_out[6] = {0};
+  const unsigned char expected_mac[6] = {0x00, 0xde, 0xad, 0xbe, 0xef, 0xff};
+  TEST_ASSERT_EQUAL_INT(
+      0, param_to_bytes("00:de:ad:be:ef:ff", (char *)mac_out, 48));
+  TEST_ASSERT_EQUAL_MEMORY(expected_mac, mac_out, sizeof(expected_mac));
+  TEST_ASSERT_EQUAL_INT(
+      0, param_to_bytes("0x00deadbeefff", (char *)mac_out, 48));
+  TEST_ASSERT_EQUAL_MEMORY(expected_mac, mac_out, sizeof(expected_mac));
+
+  unsigned char ipv6_out[16] = {0};
+  unsigned char expected_ipv6[16] = {0};
+  expected_ipv6[15] = 1;
+  TEST_ASSERT_EQUAL_INT(0, param_to_bytes("::1", (char *)ipv6_out, 128));
+  TEST_ASSERT_EQUAL_MEMORY(expected_ipv6, ipv6_out, sizeof(expected_ipv6));
+  TEST_ASSERT_EQUAL_INT(0, param_to_bytes("0x01", (char *)ipv6_out, 128));
+  TEST_ASSERT_EQUAL_MEMORY(expected_ipv6, ipv6_out, sizeof(expected_ipv6));
+}
+
 TEST_GROUP_RUNNER(ParamToBytes) {
   RUN_TEST_CASE(ParamToBytes, ValidShort);
   RUN_TEST_CASE(ParamToBytes, OddNumberOfDigits);
@@ -123,6 +169,8 @@ TEST_GROUP_RUNNER(ParamToBytes) {
   RUN_TEST_CASE(ParamToBytes, EmptyRejected);
   RUN_TEST_CASE(ParamToBytes, BareZeroXRejected);
   RUN_TEST_CASE(ParamToBytes, OverlongRejected);
+  RUN_TEST_CASE(ParamToBytes, MalformedAddressesRejected);
+  RUN_TEST_CASE(ParamToBytes, ValidAddressesAndHexFallback);
 }
 
 void test_param_to_bytes() { RUN_TEST_GROUP(ParamToBytes); }
