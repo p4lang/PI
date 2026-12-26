@@ -23,6 +23,7 @@
 #include "p4info_struct.h"
 
 #include <PI/p4info.h>
+#include "_assert.h"
 #include <stdlib.h>
 #include <string.h>
 #include <uthash.h>
@@ -82,9 +83,7 @@ void *p4info_get_at(const pi_p4info_t *p4info, pi_p4_id_t id) {
 
 void *p4info_add_res(pi_p4info_t *p4info, pi_p4_id_t id, const char *name) {
   pi_p4info_res_t *res = &p4info->resources[PI_GET_TYPE_ID(id)];
-  int rc = p4info_name_map_add(&res->name_map, name, id);
-  assert(rc >= 0);
-  (void)rc;
+  _PI_ASSERT(p4info_name_map_add(&res->name_map, name, id) >= 0);
   vector_push_back_empty(res->vec);
   void *new = vector_back(res->vec);
   p4info_common_init((p4info_common_t *)new);
