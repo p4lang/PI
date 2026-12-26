@@ -127,23 +127,20 @@ class P4RuntimeErrorIterator:
             raise P4RuntimeErrorFormatException(
                 "Binary details field has empty Any details repeated field")
         self.errors = error.details
-        self.idx = 0
+        self._iter = enumerate(error.details)
 
     def __iter__(self):
         return self
 
     def __next__(self):
-        while self.idx < len(self.errors):
+        for idx, one_error_any in self._iter:
             p4_error = p4runtime_pb2.Error()
-            one_error_any = self.errors[self.idx]
             if not one_error_any.Unpack(p4_error):
                 raise P4RuntimeErrorFormatException(
                     "Cannot convert Any message to p4.Error")
             if p4_error.canonical_code == code_pb2.OK:
                 continue
-            v = self.idx, p4_error
-            self.idx += 1
-            return v
+            return idx, p4_error
         raise StopIteration
 
 # P4Runtime uses a 3-level message in case of an error during the processing of
@@ -754,12 +751,13 @@ class TestMacToBinary(unittest.TestCase):
 
 
 class _FakeRpcError(object):
-    def __init__(self, canonical_code, message):
+    def __init__(self, errors):
         status = status_pb2.Status()
-        p4_error = p4runtime_pb2.Error()
-        p4_error.canonical_code = canonical_code
-        p4_error.message = message
-        status.details.add().Pack(p4_error)
+        for canonical_code, message in errors:
+            p4_error = p4runtime_pb2.Error()
+            p4_error.canonical_code = canonical_code
+            p4_error.message = message
+            status.details.add().Pack(p4_error)
         self._metadata = [
             ("grpc-status-details-bin", status.SerializeToString())
         ]
@@ -771,9 +769,59 @@ class _FakeRpcError(object):
         return self._metadata
 
 
+class TestP4RuntimeErrorIterator(unittest.TestCase):
+    def test_partial_batch_success(self):
+        """Test iterator skips OK entries and preserves update indices"""
+        rpc_error = _FakeRpcError([
+            (code_pb2.RESOURCE_EXHAUSTED, "Table is full."),
+            (code_pb2.OK, ""),
+            (code_pb2.ALREADY_EXISTS, "Entity already exists."),
+        ])
+        errors = list(P4RuntimeErrorIterator(rpc_error))
+        self.assertEqual(len(errors), 2)
+        self.assertEqual(errors[0][0], 0)
+        self.assertEqual(errors[0][1].canonical_code,
+                         code_pb2.RESOURCE_EXHAUSTED)
+        self.assertEqual(errors[0][1].message, "Table is full.")
+        self.assertEqual(errors[1][0], 2)
+        self.assertEqual(errors[1][1].canonical_code, code_pb2.ALREADY_EXISTS)
+        self.assertEqual(errors[1][1].message, "Entity already exists.")
+
+        exc = P4RuntimeWriteException(rpc_error)
+        self.assertEqual(len(exc.errors), 2)
+        self.assertIn("At index 0: RESOURCE_EXHAUSTED, 'Table is full.'",
+                      str(exc))
+        self.assertIn("At index 2: ALREADY_EXISTS, 'Entity already exists.'",
+                      str(exc))
+
+    def test_leading_ok_in_batch(self):
+        """Test iterator when the first update in a batch succeeds"""
+        rpc_error = _FakeRpcError([
+            (code_pb2.OK, ""),
+            (code_pb2.INVALID_ARGUMENT, "Bad key"),
+        ])
+        exc = P4RuntimeWriteException(rpc_error)
+        self.assertEqual(len(exc.errors), 1)
+        self.assertEqual(exc.errors[0][0], 1)
+        self.assertEqual(exc.errors[0][1].canonical_code,
+                         code_pb2.INVALID_ARGUMENT)
+
+
 class TestAssertP4RuntimeError(unittest.TestCase):
     def _raise_write_error(self, canonical_code, message):
-        raise P4RuntimeWriteException(_FakeRpcError(canonical_code, message))
+        raise P4RuntimeWriteException(
+            _FakeRpcError([(canonical_code, message)]))
+
+    def test_partial_batch_assert(self):
+        """Test assertP4RuntimeError with a partially successful batch"""
+        with P4RuntimeTest.assertP4RuntimeError(
+                self, code_pb2.INVALID_ARGUMENT, msg_regexp="Bad key") as ctx:
+            raise P4RuntimeWriteException(_FakeRpcError([
+                (code_pb2.OK, ""),
+                (code_pb2.INVALID_ARGUMENT, "Bad key"),
+            ]))
+        self.assertEqual(len(ctx.exception.errors), 1)
+        self.assertEqual(ctx.exception.errors[0][0], 1)
 
     def test_not_raised(self):
         """Test failure message when no P4RuntimeWriteException is raised"""
