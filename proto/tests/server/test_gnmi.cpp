@@ -1038,6 +1038,34 @@ TEST_F(TestGNMISysrepoSubscribeStreamSample, SuppressRedundant) {
   }
 }
 
+// Without a heartbeat, an unchanged value must not be sent again. The interval
+// is longer than in the other tests to tell a sample from a server refresh.
+TEST_F(TestGNMISysrepoSubscribeStreamSample, SuppressRedundantNoHeartbeat) {
+  using std::chrono::duration_cast;
+  const milliseconds long_interval(400);
+  sub->set_sample_interval(duration_cast<nanoseconds>(long_interval).count());
+  sub->set_suppress_redundant(true);
+
+  EXPECT_TRUE(stream->Write(req));
+  EXPECT_TRUE(stream->Read(&rep));
+  check_update();
+  const nanoseconds first_sample(rep.update().timestamp());
+  EXPECT_TRUE(read_sync(stream.get()));
+
+  unsigned int new_mtu = 800;
+  auto &f = ReadFuture(stream.get(), &rep);
+  // no update for the first 2 samples
+  ASSERT_EQ(f.wait_for(2 * long_interval + milliseconds(100)),
+            std::future_status::timeout);
+  set_mtu(new_mtu);
+  ASSERT_EQ(f.wait_for(2 * long_interval), std::future_status::ready);
+  ASSERT_TRUE(f.get());
+  check_update(new_mtu);
+  // the change is sent at the third sample, not as soon as the server sees it
+  const nanoseconds change_sample(rep.update().timestamp());
+  EXPECT_GE(change_sample - first_sample, 3 * long_interval);
+}
+
 TEST_F(TestGNMISysrepoSubscribeStreamSample, UpdatesOnly) {
   subList->set_updates_only(true);
 

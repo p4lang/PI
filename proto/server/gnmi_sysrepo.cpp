@@ -676,7 +676,7 @@ class SubscriptionStreamMgr {
         auto it = values.find(update_xpath);
         bool has_changed = false;
         if (it == values.end()) {
-          values[update_xpath] = {typed_v, TimePoint()};
+          values[update_xpath] = {typed_v, TimePoint(), TimePoint()};
           has_changed = true;
         } else {
           has_changed = !it->second.equals(typed_v);
@@ -687,13 +687,17 @@ class SubscriptionStreamMgr {
         bool needs_to_be_sent = false;
         using std::chrono::nanoseconds;
         if (mode == gnmi::SAMPLE) {
-          if (has_changed || !gnmi_sub.suppress_redundant()) {
-            needs_to_be_sent =
-                now >= (last_sent + nanoseconds(gnmi_sub.sample_interval()));
-          } else {
-            needs_to_be_sent =
-                now >= (last_sent + nanoseconds(gnmi_sub.heartbeat_interval()));
-          }
+          const bool suppress = gnmi_sub.suppress_redundant();
+          const bool sample_due = now >=
+              (stored_v.last_sampled + nanoseconds(gnmi_sub.sample_interval()));
+          const bool heartbeat_due = suppress &&
+              gnmi_sub.heartbeat_interval() > 0 &&
+              now >= (last_sent + nanoseconds(gnmi_sub.heartbeat_interval()));
+          // a suppressed sample still counts, so that a later change is sent at
+          // the next sample and not as soon as we see it
+          if (sample_due || heartbeat_due) stored_v.last_sampled = now;
+          needs_to_be_sent =
+              (sample_due && (has_changed || !suppress)) || heartbeat_due;
         } else if (mode == gnmi::ON_CHANGE) {
           auto next_if_not_changed = (gnmi_sub.heartbeat_interval() > 0) ?
               last_sent + nanoseconds(gnmi_sub.heartbeat_interval()) :
@@ -737,6 +741,7 @@ class SubscriptionStreamMgr {
     struct StoredValue {
       gnmi::TypedValue v;  // last value sent
       TimePoint last_sent;  // initialized to epoch
+      TimePoint last_sampled;  // only used for SAMPLE, initialized to epoch
 
       bool equals(const gnmi::TypedValue &other) {
         return MessageDifferencer::Equals(v, other);
