@@ -34,7 +34,7 @@ cpu_send_recv.cpp
 
 libpi_bmv2_la_LIBADD = \
 $(top_builddir)/../../src/libpip4info.la \
--lbmp4apps
+-lruntimestubs -lthrift
 
 lib_LTLIBRARIES = libpi_bmv2.la
 

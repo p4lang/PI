@@ -27,8 +27,7 @@ LDADD = \
 $(top_builddir)/../../src/libpi.la \
 $(top_builddir)/libpifecpp.la \
 $(top_builddir)/../../targets/bmv2/libpi_bmv2.la \
-$(top_builddir)/../../src/libpip4info.la \
--lthrift -lruntimestubs -lsimpleswitch_thrift
+$(top_builddir)/../../src/libpip4info.la
 else
 LDADD = \
 $(top_builddir)/../../src/libpi.la \
