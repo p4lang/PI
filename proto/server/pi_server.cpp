@@ -21,6 +21,7 @@
  */
 
 #include <PI/frontends/proto/device_mgr.h>
+#include <PI/frontends/proto/logging.h>
 
 #include <grpcpp/grpcpp.h>
 // #include <grpcpp/support/error_details.h>
@@ -624,7 +625,44 @@ pi::server::ServerData *server_data;
 
 }  // namespace
 
+namespace {
+
+// Bridges the C logger callback registered through PIGrpcServerSetLogger
+// to the C++ LogWriterIface used by DeviceMgr.
+class CLogWriter : public pi::fe::proto::LogWriterIface {
+ public:
+  CLogWriter(PILogCallback_t callback, void *cookie)
+      : callback_(callback), cookie_(cookie) { }
+
+  void write(Severity severity, const char *msg) override {
+    callback_(static_cast<PILogSeverity_t>(severity), msg, cookie_);
+  }
+
+ private:
+  PILogCallback_t callback_;
+  void *cookie_;
+};
+
+}  // namespace
+
 extern "C" {
+
+void PIGrpcServerSetLogger(PILogCallback_t callback, void *cookie) {
+  if (callback == nullptr) {
+    // Logger dereferences its writer unconditionally, so restore the
+    // default no-op writer instead of installing a null one.
+    pi::fe::proto::LoggerConfig::set_writer(
+        std::make_shared<pi::fe::proto::LogWriterIface>());
+  } else {
+    pi::fe::proto::LoggerConfig::set_writer(
+        std::make_shared<CLogWriter>(callback, cookie));
+  }
+}
+
+void PIGrpcServerSetLogMinSeverity(PILogSeverity_t min_severity) {
+  pi::fe::proto::LoggerConfig::set_min_severity(
+      static_cast<pi::fe::proto::LoggerConfig::Severity>(min_severity));
+}
 
 void PIGrpcServerInit() {
   auto status = DeviceMgr::init();

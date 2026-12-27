@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 #include <PI/proto/pi_server.h>
 #include <string>
+#include <vector>
 
 namespace pi {
 namespace proto {
@@ -50,6 +51,29 @@ TEST(TestPIGrpcServer, RandomPort) {
   StartGrpcServer(0);
   EXPECT_NE(PIGrpcServerGetPort(), 0);
   ShutdownGrpcServer();
+}
+
+struct CapturedLog {
+  PILogSeverity_t severity;
+  std::string msg;
+};
+
+void CaptureLog(PILogSeverity_t severity, const char *msg, void *cookie) {
+  auto *logs = static_cast<std::vector<CapturedLog> *>(cookie);
+  logs->push_back({severity, msg});
+}
+
+// The C logger registration should accept a callback (and NULL to restore
+// the default) without needing a running server. End-to-end delivery of
+// DeviceMgr messages through the callback requires a device operation and
+// is covered by the manual verification described in the PR.
+TEST(TestPIGrpcServer, SetLogger) {
+  std::vector<CapturedLog> logs;
+  PIGrpcServerSetLogger(&CaptureLog, &logs);
+  PIGrpcServerSetLogMinSeverity(PI_LOG_WARN);
+  PIGrpcServerSetLogger(nullptr, nullptr);
+  PIGrpcServerSetLogMinSeverity(PI_LOG_TRACE);
+  EXPECT_TRUE(logs.empty());
 }
 
 }  // namespace
