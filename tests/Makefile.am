@@ -28,7 +28,7 @@ test_frontends_generic \
 test_rpc_target
 
 if WITH_CLI
-TESTS += test_param_to_bytes
+TESTS += test_param_to_bytes test_counter_commands
 endif
 
 common_source = main.c utils.c utils.h
@@ -67,6 +67,16 @@ test_param_to_bytes_SOURCES = \
 $(common_source) test_param_to_bytes.c $(top_srcdir)/CLI/utils.c
 test_param_to_bytes_CPPFLAGS = $(AM_CPPFLAGS) -DTEST_PARAM_TO_BYTES -I$(top_srcdir)
 test_param_to_bytes_LDADD = $(LDADD) -lreadline
+
+test_counter_commands_SOURCES = \
+$(common_source) test_counter_commands.c \
+$(top_srcdir)/CLI/counter_commands.c $(top_srcdir)/CLI/utils.c
+test_counter_commands_CPPFLAGS = \
+$(AM_CPPFLAGS) -DTEST_COUNTER_COMMANDS -I$(top_srcdir)
+test_counter_commands_LDADD = \
+$(top_builddir)/third_party/unity/libunity.la \
+$(top_builddir)/third_party/cJSON/libpicjson.la \
+-lreadline
 endif
 
 test_all_SOURCES = $(common_source) \
@@ -102,7 +112,7 @@ test_rpc_target \
 test_all
 
 if WITH_CLI
-check_PROGRAMS += test_param_to_bytes
+check_PROGRAMS += test_param_to_bytes test_counter_commands
 endif
 
 EXTRA_DIST = \
