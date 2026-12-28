@@ -27,7 +27,11 @@
 #include <PI/pi.h>
 #include <PI/pi_meter.h>
 
+#include <ctype.h>
+#include <errno.h>
 #include <inttypes.h>
+#include <limits.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -80,6 +84,31 @@ static void print_meter_spec(const pi_meter_spec_t *meter_spec) {
   printf("\tPeak burst size: %u\n", meter_spec->pburst);
 }
 
+// return 0 if success, 1 if bad format or out of range
+static int parse_u64(const char *s, uint64_t *out) {
+  if (!s) return 1;
+  const char *p = s;
+  while (isspace((unsigned char)*p)) p++;
+  if (*p == '\0' || *p == '-') return 1;
+  errno = 0;
+  char *endptr;
+  unsigned long long parsed = strtoull(p, &endptr, 0);
+  if (errno == ERANGE || *endptr != '\0') return 1;
+#if ULLONG_MAX > UINT64_MAX
+  if (parsed > UINT64_MAX) return 1;
+#endif
+  *out = (uint64_t)parsed;
+  return 0;
+}
+
+// return 0 if success, 1 if bad format or out of range
+static int parse_u32(const char *s, uint32_t *out) {
+  uint64_t parsed;
+  if (parse_u64(s, &parsed) || parsed > UINT32_MAX) return 1;
+  *out = (uint32_t)parsed;
+  return 0;
+}
+
 #define REQUIRED_RATES 2
 // return 0 if success, 1 if bad format
 static int parse_meter_spec(pi_p4_id_t m_id, pi_meter_spec_t *meter_spec) {
@@ -115,14 +144,11 @@ static int parse_meter_spec(pi_p4_id_t m_id, pi_meter_spec_t *meter_spec) {
     char *r_str = config_str;  // info rate str
     char *b_str = sep + 1;     // burst size str
 
-    char *endptr;
-    rates[num_rates].r = strtoll(r_str, &endptr, 0);
-    if (*endptr != '\0') {
+    if (parse_u64(r_str, &rates[num_rates].r)) {
       printf("Invalid rate config\n");
       return 1;
     }
-    rates[num_rates].b = strtol(b_str, &endptr, 0);
-    if (*endptr != '\0') {
+    if (parse_u32(b_str, &rates[num_rates].b)) {
       printf("Invalid rate config\n");
       return 1;
     }
