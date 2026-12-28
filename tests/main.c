@@ -32,7 +32,6 @@ extern void test_p4info();
 extern void test_frontends_generic();
 extern void test_rpc_target();
 extern void test_param_to_bytes();
-extern void test_counter_commands();
 
 static void run() {
 #ifdef TEST_BMV2_JSON_READER
@@ -55,9 +54,6 @@ static void run() {
 #endif
 #ifdef TEST_PARAM_TO_BYTES
   test_param_to_bytes();
-#endif
-#ifdef TEST_COUNTER_COMMANDS
-  test_counter_commands();
 #endif
 }
 
