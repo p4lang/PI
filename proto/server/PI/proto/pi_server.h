@@ -73,10 +73,11 @@ typedef void (*PILogCallback_t)(PILogSeverity_t severity, const char *msg,
 void PIGrpcServerSetLogger(PILogCallback_t callback, void *cookie);
 
 // Set the minimum severity for DeviceMgr log messages. Messages below
-// this level are dropped. Values outside the PILogSeverity_t range are
-// clamped to the nearest valid level. Not thread-safe; call before
-// starting the server.
-void PIGrpcServerSetLogMinSeverity(PILogSeverity_t min_severity);
+// this level are dropped. `min_severity` is a PILogSeverity_t value
+// passed as an int so that out-of-range values can be clamped to the
+// nearest valid level before conversion to the severity enum. Not
+// thread-safe; call before starting the server.
+void PIGrpcServerSetLogMinSeverity(int min_severity);
 
 // Initializes necessary resources. Should only be called once.
 void PIGrpcServerInit();
