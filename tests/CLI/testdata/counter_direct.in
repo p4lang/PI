@@ -7,5 +7,15 @@ counter_write ExactOne_counter 0 packets=7 bytes=9993
 counter_read ExactOne_counter 0
 counter_write ExactOne_counter 0 packets=12
 counter_read ExactOne_counter 0
+counter_write ExactOne_counter 0 packets=18446744073709551615 bytes=9223372036854775808
+counter_read ExactOne_counter 0
+counter_write ExactOne_counter 0 packets=0x8000000000000000 bytes=0xffffffffffffffff
+counter_read ExactOne_counter 0
+counter_write ExactOne_counter 0 packets=-1
+counter_write ExactOne_counter 0 bytes=-1
+counter_write ExactOne_counter 0 packets=18446744073709551616
+counter_write ExactOne_counter 0 packets=
+counter_write ExactOne_counter 0 packets=12abc
+counter_read ExactOne_counter 0
 counter_reset ExactOne_counter 0
 counter_read ExactOne_counter 0
