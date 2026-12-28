@@ -57,10 +57,8 @@ pi_CLI_dummy_SOURCES =
 
 if WITH_BMV2
 bin_PROGRAMS += pi_CLI_bmv2
-# TODO(antonin) the bm libs should probably have better names...
 pi_CLI_bmv2_LDADD = $(common_libs) \
-$(top_builddir)/targets/bmv2/libpi_bmv2.la \
--lthrift -lruntimestubs -lsimpleswitch_thrift
+$(top_builddir)/targets/bmv2/libpi_bmv2.la
 pi_CLI_bmv2_SOURCES =
 # Dummy C++ source to cause C++ linking.
 nodist_EXTRA_pi_CLI_bmv2_SOURCES = dummy.cxx
