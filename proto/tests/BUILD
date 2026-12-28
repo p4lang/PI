@@ -65,6 +65,7 @@ cc_test(
     deps = [
         ":testutils",
         "//proto/server:piserver",
+        "//proto/server:stream_schedule",
         "@com_github_grpc_grpc//:grpc++",
         "@com_github_p4lang_p4runtime//proto/p4/v1:p4runtime_cc_grpc",
         "@com_github_p4lang_p4runtime//proto/p4/v1:p4runtime_cc_proto",

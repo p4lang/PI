@@ -33,6 +33,7 @@ extern "C" {
 #include <google/protobuf/util/message_differencer.h>
 #include <grpcpp/grpcpp.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -45,6 +46,7 @@ extern "C" {
 
 #include "gnmi/gnmi.grpc.pb.h"
 #include "log.h"
+#include "stream_schedule.h"
 
 using grpc::ServerContext;
 using grpc::ServerReaderWriter;
@@ -522,9 +524,10 @@ class LeafTypeCache {
 
 // Manages stream subscription lists for a given Subscribe RPC bidi
 // stream. Supports both ON_CHANGE and SAMPLE subscriptions. Each instance of
-// this class comes with its own thread which processes subscriptions
-// periodically. We hope that the "refresh interval" is small enough that we can
-// detect changes fast enough but large enough that we don't hog the CPU.
+// this class comes with its own thread which processes each subscription when
+// it is due. For ON_CHANGE subscriptions, we look for changes periodically. We
+// hope that the "refresh interval" is small enough that we can detect changes
+// fast enough but large enough that we don't hog the CPU.
 class SubscriptionStreamMgr {
  public:
   using Stream =
@@ -543,6 +546,8 @@ class SubscriptionStreamMgr {
     assert(sub_list.mode() == gnmi::SubscriptionList::STREAM);
     const auto &prefix = sub_list.prefix();
     Lock lock(m);
+    // with long intervals, the last refresh by run() can be a long time ago
+    sr_session_refresh(session.sess);
     for (const auto &subscription : sub_list.subscription()) {
       // sanity-check Subscription message
       if (subscription.mode() == gnmi::TARGET_DEFINED) {
@@ -559,14 +564,16 @@ class SubscriptionStreamMgr {
               "suppress_redundant invalid for ON_CHANGE subscriptions");
         }
       } else if (subscription.mode() == gnmi::SAMPLE) {
-        if (subscription.sample_interval() == 0) {
-          return Status(StatusCode::INVALID_ARGUMENT,
-                        "sample_interval required for SAMPLE subscriptions");
-        }
+        // 0 means that the client wants the lowest interval possible
+        if (!is_interval_valid(subscription.sample_interval()))
+          return unsupported_interval("sample_interval");
       } else {
         return Status(StatusCode::INVALID_ARGUMENT,
                       "Invalid subscription type");
       }
+      // 0 means no heartbeat
+      if (!is_interval_valid(subscription.heartbeat_interval()))
+        return unsupported_interval("heartbeat_interval");
 
       const auto &path = subscription.path();
       std::string xpath;
@@ -578,7 +585,8 @@ class SubscriptionStreamMgr {
       }
       subscriptions.emplace_back(subscription, xpath);
       auto &new_sub = subscriptions.back();
-      if (!new_sub.process(session, stream, !sub_list.updates_only())) {
+      if (!new_sub.process(session, stream, StreamSchedule::Clock::now(),
+                           !sub_list.updates_only())) {
         return Status(StatusCode::UNKNOWN,
                       "Error while retrieving subscription items");
       }
@@ -593,6 +601,8 @@ class SubscriptionStreamMgr {
     gnmi::SubscribeResponse SyncMessage;
     SyncMessage.set_sync_response(true);
     stream->Write(SyncMessage);
+    // the new subscriptions may be due before the existing ones
+    cv.notify_one();
     return Status::OK;
   }
 
@@ -609,7 +619,7 @@ class SubscriptionStreamMgr {
     if (stop) return;
     stop = true;
     lock.unlock();
-    cv_stop.notify_one();
+    cv.notify_one();
     t.join();
   }
 
@@ -617,41 +627,76 @@ class SubscriptionStreamMgr {
   using Mutex = std::mutex;
   using Lock = std::unique_lock<Mutex>;
 
-  using Clock = std::chrono::system_clock;
-  using TimePoint = Clock::time_point;
+  using TimePoint = StreamSchedule::TimePoint;
+
+  static bool is_interval_valid(uint64_t interval) {
+    return interval == 0 || StreamSchedule::is_supported(interval);
+  }
+
+  static Status unsupported_interval(const std::string &field) {
+    return Status(StatusCode::INVALID_ARGUMENT,
+                  "Unsupported " + field + ", must be 0 or between " +
+                  std::to_string(StreamSchedule::min_interval.count()) +
+                  " and " +
+                  std::to_string(StreamSchedule::max_interval.count()) +
+                  " nanoseconds");
+  }
 
   void run() {
-    TimePoint next_process;  // initialized to epoch
+    TimePoint last_process{};
     Lock lock(m);
     // while shutdown() has not been called...
-    while (!cv_stop.wait_until(lock, next_process, [this] { return stop; })) {
-      auto now = Clock::now();
-      if (now < next_process) continue;
+    while (!stop) {
+      if (subscriptions.empty()) {
+        cv.wait(lock);
+        continue;
+      }
+      // always wait a little, so that shutdown() and add_subscription_list()
+      // can take the lock even if we are too slow for the requested intervals
+      auto next_process = TimePoint::max();
+      for (const auto &subscription : subscriptions)
+        next_process = std::min(next_process, subscription.next());
+      next_process = std::max(next_process, last_process + min_wait);
+      if (cv.wait_until(lock, next_process) == std::cv_status::no_timeout)
+        continue;
+      if (stop) break;
+
       // important to refresh the session in case a Set request happened since
       // the last call to process()
       sr_session_refresh(session.sess);
-      for (auto &subscription : subscriptions)
-        subscription.process(session, stream);
-      next_process = now + refresh_int;
+      const auto now = StreamSchedule::Clock::now();
+      for (auto &subscription : subscriptions) {
+        if (subscription.next() <= now)
+          subscription.process(session, stream, now);
+      }
+      last_process = StreamSchedule::Clock::now();
     }
   }
 
   class Subscription {
    public:
     Subscription(const gnmi::Subscription &gnmi_sub, const std::string &xpath)
-        : gnmi_sub(gnmi_sub), xpath(xpath) { }
+        : xpath(xpath), schedule(make_schedule(gnmi_sub)) { }
 
+    // The time at which process() needs to be called again.
+    TimePoint next() const { return std::max(schedule.next(), retry_at); }
+
+    // now is the time at which the caller found that this subscription is due.
+    // Subscriptions which are due at the same time share it.
     bool process(const SysrepoSession &session, Stream *stream,
-                 bool send = true) {
+                 const TimePoint &now, bool send = true) {
       sr_val_t *value = nullptr;
       sr_val_iter_t *iter = nullptr;
       int rc = SR_ERR_OK;
 
-      const auto now = Clock::now();
-      const auto mode = gnmi_sub.mode();
-
+      const auto collected_at = std::chrono::system_clock::now();
       rc = sr_get_items_iter(session.sess, xpath.c_str(), &iter);
-      if (rc != SR_ERR_OK) return false;
+      if (rc != SR_ERR_OK) {
+        // still due, but don't hog the CPU if the error persists
+        retry_at = now + refresh_int;
+        return false;
+      }
+      schedule.start_read(now);
 
       // Just like for ONCE subscriptions we send an update for each individual
       // leaf, we do not use any_val to aggregate in a ygot-generated protobuf
@@ -673,43 +718,13 @@ class SubscriptionStreamMgr {
         // check if value has changed and update map
         gnmi::TypedValue typed_v;
         convertToTypedValue(value, &typed_v);
-        auto it = values.find(update_xpath);
-        bool has_changed = false;
-        if (it == values.end()) {
-          values[update_xpath] = {typed_v, TimePoint(), TimePoint()};
-          has_changed = true;
-        } else {
-          has_changed = !it->second.equals(typed_v);
-        }
         auto &stored_v = values[update_xpath];
-        const auto &last_sent = stored_v.last_sent;
-
-        bool needs_to_be_sent = false;
-        using std::chrono::nanoseconds;
-        if (mode == gnmi::SAMPLE) {
-          const bool suppress = gnmi_sub.suppress_redundant();
-          const bool sample_due = now >=
-              (stored_v.last_sampled + nanoseconds(gnmi_sub.sample_interval()));
-          const bool heartbeat_due = suppress &&
-              gnmi_sub.heartbeat_interval() > 0 &&
-              now >= (last_sent + nanoseconds(gnmi_sub.heartbeat_interval()));
-          // a suppressed sample still counts, so that a later change is sent at
-          // the next sample and not as soon as we see it
-          if (sample_due || heartbeat_due) stored_v.last_sampled = now;
-          needs_to_be_sent =
-              (sample_due && (has_changed || !suppress)) || heartbeat_due;
-        } else if (mode == gnmi::ON_CHANGE) {
-          auto next_if_not_changed = (gnmi_sub.heartbeat_interval() > 0) ?
-              last_sent + nanoseconds(gnmi_sub.heartbeat_interval()) :
-              TimePoint::max();
-          needs_to_be_sent = has_changed || (now >= next_if_not_changed);
-        }
-
-        if (!needs_to_be_sent) {
+        const bool has_changed = !stored_v.sent || !stored_v.equals(typed_v);
+        if (!schedule.needs_update(&stored_v.leaf, has_changed)) {
           sr_free_val(value);
           continue;
         }
-        stored_v.last_sent = now;
+        stored_v.sent = true;
         // we only update the stored value if we are sending it
         stored_v.v = typed_v;
 
@@ -728,7 +743,7 @@ class SubscriptionStreamMgr {
 
       if (send && notification->update_size() > 0) {
         auto timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
-            now.time_since_epoch()).count();
+            collected_at.time_since_epoch()).count();
         notification->set_timestamp(timestamp);
         stream->Write(response);
       }
@@ -736,12 +751,24 @@ class SubscriptionStreamMgr {
     }
 
    private:
-    gnmi::Subscription gnmi_sub;
+    static StreamSchedule make_schedule(const gnmi::Subscription &gnmi_sub) {
+      using std::chrono::nanoseconds;
+      const nanoseconds heartbeat_int(gnmi_sub.heartbeat_interval());
+      if (gnmi_sub.mode() == gnmi::ON_CHANGE)
+        return StreamSchedule(refresh_int, true, heartbeat_int);
+      const nanoseconds sample_int(gnmi_sub.sample_interval());
+      return StreamSchedule(
+          sample_int.count() > 0 ? sample_int : StreamSchedule::min_interval,
+          gnmi_sub.suppress_redundant(), heartbeat_int);
+    }
+
     std::string xpath;
+    StreamSchedule schedule;
+    TimePoint retry_at{TimePoint::min()};  // only used after an error
     struct StoredValue {
       gnmi::TypedValue v;  // last value sent
-      TimePoint last_sent;  // initialized to epoch
-      TimePoint last_sampled;  // only used for SAMPLE, initialized to epoch
+      bool sent{false};
+      StreamSchedule::Leaf leaf;
 
       bool equals(const gnmi::TypedValue &other) {
         return MessageDifferencer::Equals(v, other);
@@ -750,7 +777,8 @@ class SubscriptionStreamMgr {
     std::unordered_map<std::string, StoredValue> values{};
   };
 
-  static constexpr std::chrono::nanoseconds refresh_int{50000000};  // 50 ms
+  static constexpr std::chrono::milliseconds refresh_int{50};
+  static constexpr std::chrono::milliseconds min_wait{1};
 
   SysrepoSession session{};
   ServerReaderWriter<gnmi::SubscribeResponse, gnmi::SubscribeRequest> *stream;
@@ -759,10 +787,8 @@ class SubscriptionStreamMgr {
   std::thread t{};
   std::vector<Subscription> subscriptions{};
   bool stop{false};
-  std::condition_variable cv_stop{};
+  std::condition_variable cv{};
 };
-
-constexpr std::chrono::nanoseconds SubscriptionStreamMgr::refresh_int;
 
 }  // namespace
 

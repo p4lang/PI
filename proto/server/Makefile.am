@@ -23,6 +23,7 @@ gnmi.h \
 gnmi_dummy.cpp \
 log.h \
 pi_server.cpp \
+stream_schedule.h \
 uint128.h \
 uint128.cpp \
 pi_server_testing.h
