@@ -58,19 +58,24 @@ typedef enum {
 // Callback invoked for each DeviceMgr log message at or above the
 // configured minimum severity. `msg` is only valid for the duration of
 // the call. `cookie` is the opaque pointer passed to
-// PIGrpcServerSetLogger.
+// PIGrpcServerSetLogger; the object it points to must stay alive until
+// the logger is replaced or reset with a NULL callback. The callback
+// may be invoked concurrently from multiple threads, so it must be
+// thread-safe, and it must not throw or longjmp out of the call.
 typedef void (*PILogCallback_t)(PILogSeverity_t severity, const char *msg,
                                 void *cookie);
 
 // Register a custom logger for DeviceMgr log messages. Passing NULL as
-// `callback` restores the default (no-op) logger. Like the underlying
-// LoggerConfig methods, this is not thread-safe and should be called
-// before the server is started.
+// `callback` restores the default (no-op) logger; the configured
+// minimum severity is left unchanged. Like the underlying LoggerConfig
+// methods, this is not thread-safe and should be called before the
+// server is started.
 void PIGrpcServerSetLogger(PILogCallback_t callback, void *cookie);
 
 // Set the minimum severity for DeviceMgr log messages. Messages below
-// this level are dropped. Not thread-safe; call before starting the
-// server.
+// this level are dropped. Values outside the PILogSeverity_t range are
+// clamped to the nearest valid level. Not thread-safe; call before
+// starting the server.
 void PIGrpcServerSetLogMinSeverity(PILogSeverity_t min_severity);
 
 // Initializes necessary resources. Should only be called once.

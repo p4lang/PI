@@ -64,13 +64,16 @@ void CaptureLog(PILogSeverity_t severity, const char *msg, void *cookie) {
 }
 
 // The C logger registration should accept a callback (and NULL to restore
-// the default) without needing a running server. End-to-end delivery of
-// DeviceMgr messages through the callback requires a device operation and
-// is covered by the manual verification described in the PR.
+// the default) without needing a running server. This only covers
+// registration: end-to-end delivery of DeviceMgr messages through the
+// callback requires a device operation.
 TEST(TestPIGrpcServer, SetLogger) {
   std::vector<CapturedLog> logs;
   PIGrpcServerSetLogger(&CaptureLog, &logs);
   PIGrpcServerSetLogMinSeverity(PI_LOG_WARN);
+  // Out-of-range severities are clamped, not stored as-is.
+  PIGrpcServerSetLogMinSeverity(static_cast<PILogSeverity_t>(-1));
+  PIGrpcServerSetLogMinSeverity(static_cast<PILogSeverity_t>(99));
   PIGrpcServerSetLogger(nullptr, nullptr);
   PIGrpcServerSetLogMinSeverity(PI_LOG_TRACE);
   EXPECT_TRUE(logs.empty());

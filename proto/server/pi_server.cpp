@@ -660,6 +660,9 @@ void PIGrpcServerSetLogger(PILogCallback_t callback, void *cookie) {
 }
 
 void PIGrpcServerSetLogMinSeverity(PILogSeverity_t min_severity) {
+  // Clamp out-of-range values a C caller could pass through a cast.
+  if (min_severity < PI_LOG_TRACE) min_severity = PI_LOG_TRACE;
+  if (min_severity > PI_LOG_CRITICAL) min_severity = PI_LOG_CRITICAL;
   pi::fe::proto::LoggerConfig::set_min_severity(
       static_cast<pi::fe::proto::LoggerConfig::Severity>(min_severity));
 }
