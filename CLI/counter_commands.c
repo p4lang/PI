@@ -104,6 +104,7 @@ static int parse_counter_data(pi_counter_data_t *counter_data) {
       counter_data->valid |= PI_COUNTER_UNIT_PACKETS;
     } else {
       printf("Invalid counter unit type '%s'\n", type_str);
+      return 1;
     }
   }
   if (counter_data->valid == 0) {
