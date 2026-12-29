@@ -16,6 +16,9 @@ counter_write ExactOne_counter 0 bytes=-1
 counter_write ExactOne_counter 0 packets=18446744073709551616
 counter_write ExactOne_counter 0 packets=
 counter_write ExactOne_counter 0 packets=12abc
+counter_write ExactOne_counter 0 packets=5 octets=3
+counter_write ExactOne_counter 0 octets=3 packets=5
+counter_write ExactOne_counter 0 octets=3
 counter_read ExactOne_counter 0
 counter_reset ExactOne_counter 0
 counter_read ExactOne_counter 0

@@ -13,6 +13,9 @@ counter_write CounterA 9 bytes=-1
 counter_write CounterA 9 packets=18446744073709551616
 counter_write CounterA 9 packets=
 counter_write CounterA 9 packets=12abc
+counter_write CounterA 9 packets=5 octets=3
+counter_write CounterA 9 octets=3 packets=5
+counter_write CounterA 9 octets=3
 counter_read CounterA 9
 counter_reset CounterA 9
 counter_read CounterA 9

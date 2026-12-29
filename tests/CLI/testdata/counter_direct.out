@@ -53,6 +53,12 @@ Dumping counter entry:
 ????
 ????
 ????
+Invalid counter unit type 'octets'
+????
+Invalid counter unit type 'octets'
+????
+Invalid counter unit type 'octets'
+????
 Dumping counter entry:
 	Packets: 9223372036854775808
 	Bytes: 18446744073709551615
