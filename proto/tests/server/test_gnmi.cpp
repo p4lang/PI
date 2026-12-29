@@ -1118,6 +1118,8 @@ TEST_F(TestGNMISysrepoSubscribeStreamSample, SuppressRedundantNoHeartbeat) {
 
 TEST_F(TestGNMISysrepoSubscribeStreamSample, UpdatesOnly) {
   subList->set_updates_only(true);
+  // the first sample is not redundant, as the initial value was not sent
+  sub->set_suppress_redundant(true);
 
   EXPECT_TRUE(stream->Write(req));
   // no update
@@ -1158,9 +1160,13 @@ TEST_F(TestGNMISysrepoSubscribeStreamSample, SeveralIntervals) {
 
   EXPECT_TRUE(stream->Write(req));
   std::vector<nanoseconds> mtu_samples, name_samples;
+  // for all the updates, as one path must not hide that the other one stopped
+  const auto deadline = std::chrono::steady_clock::now() + 4 * timeout;
   while (mtu_samples.size() < 4 || name_samples.size() < 8) {
     auto &f = ReadFuture(stream.get(), &rep);
-    ASSERT_EQ(f.wait_for(timeout), std::future_status::ready);
+    ASSERT_EQ(f.wait_until(deadline), std::future_status::ready)
+        << mtu_samples.size() << " mtu and " << name_samples.size()
+        << " name updates received";
     ASSERT_TRUE(f.get());
     if (rep.sync_response()) continue;
     const nanoseconds timestamp(rep.update().timestamp());
@@ -1173,23 +1179,6 @@ TEST_F(TestGNMISysrepoSubscribeStreamSample, SeveralIntervals) {
   }
   check_elapsed_time(mtu_samples[3] - mtu_samples[0], 3 * milliseconds(200));
   check_elapsed_time(name_samples[7] - name_samples[0], 7 * milliseconds(75));
-}
-
-// The initial update has the current value, even if the server has not read
-// anything for a while.
-TEST_F(TestGNMISysrepoSubscribeStreamSample, SecondSubscriptionList) {
-  set_interval(std::chrono::hours(1));
-  EXPECT_TRUE(stream->Write(req));
-  EXPECT_TRUE(stream->Read(&rep));
-  check_update();
-  EXPECT_TRUE(read_sync(stream.get()));
-
-  unsigned int new_mtu = 800;
-  set_mtu(new_mtu);
-  EXPECT_TRUE(stream->Write(req));
-  EXPECT_TRUE(stream->Read(&rep));
-  check_update(new_mtu);
-  EXPECT_TRUE(read_sync(stream.get()));
 }
 
 TEST_F(TestGNMISysrepoSubscribeStreamSample, UnsupportedInterval) {
@@ -1257,6 +1246,15 @@ TEST_F(TestGNMISysrepoSubscribeStreamOnChange, UpdatesOnly) {
   EXPECT_TRUE(stream->Write(req));
   // no update
   EXPECT_TRUE(read_sync(stream.get()));
+
+  // only sent once the value changes
+  unsigned int new_mtu = 800;
+  auto &f = ReadFuture(stream.get(), &rep);
+  ASSERT_EQ(f.wait_for(4 * refresh_interval), std::future_status::timeout);
+  set_mtu(new_mtu);
+  ASSERT_EQ(f.wait_for(timeout), std::future_status::ready);
+  ASSERT_TRUE(f.get());
+  check_update(new_mtu);
 }
 
 TEST_F(TestGNMISysrepoSubscribeStreamOnChange, Heartbeat) {

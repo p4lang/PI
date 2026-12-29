@@ -29,9 +29,10 @@ namespace server {
 // reads the clock, so that it can be tested without waiting.
 //
 // The leaves are sampled at a fixed interval. If suppress_redundant is set, a
-// sample is only sent if the value has changed, or if it was last sent one
-// heartbeat interval ago. ON_CHANGE subscriptions work the same way, with an
-// interval chosen by the server.
+// sample is only sent if the value has changed. With a heartbeat, a leaf is
+// also sent when it was last sent one heartbeat interval ago. ON_CHANGE
+// subscriptions work like SAMPLE ones with suppress_redundant, with an interval
+// chosen by the server.
 class StreamSchedule {
  public:
   // changes to the system time must not delay updates
@@ -57,13 +58,12 @@ class StreamSchedule {
     TimePoint next_heartbeat{TimePoint::max()};
   };
 
-  // Use 0 for no heartbeat. Heartbeats only matter with suppress_redundant.
+  // Use 0 for no heartbeat.
   StreamSchedule(nanoseconds sample_interval, bool suppress_redundant,
                  nanoseconds heartbeat_interval)
       : sample_interval(sample_interval),
         suppress_redundant(suppress_redundant),
-        heartbeat_interval(
-            suppress_redundant ? heartbeat_interval : nanoseconds(0)) { }
+        heartbeat_interval(heartbeat_interval) { }
 
   // The time at which the leaves need to be read again.
   TimePoint next() const { return std::min(next_sample, next_heartbeat); }

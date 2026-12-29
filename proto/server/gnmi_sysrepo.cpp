@@ -676,13 +676,15 @@ class SubscriptionStreamMgr {
   class Subscription {
    public:
     Subscription(const gnmi::Subscription &gnmi_sub, const std::string &xpath)
-        : xpath(xpath), schedule(make_schedule(gnmi_sub)) { }
+        : xpath(xpath), on_change(gnmi_sub.mode() == gnmi::ON_CHANGE),
+          schedule(make_schedule(gnmi_sub)) { }
 
     // The time at which process() needs to be called again.
     TimePoint next() const { return std::max(schedule.next(), retry_at); }
 
     // now is the time at which the caller found that this subscription is due.
-    // Subscriptions which are due at the same time share it.
+    // Subscriptions which are due at the same time share it. Use send = false
+    // for the initial values of a subscription with updates_only.
     bool process(const SysrepoSession &session, Stream *stream,
                  const TimePoint &now, bool send = true) {
       sr_val_t *value = nullptr;
@@ -697,6 +699,12 @@ class SubscriptionStreamMgr {
         return false;
       }
       schedule.start_read(now);
+      // A SAMPLE subscription sends all the values at the next sample, so they
+      // must not count as sent. ON_CHANGE needs them to detect changes.
+      if (!send && !on_change) {
+        sr_free_val_iter(iter);
+        return true;
+      }
 
       // Just like for ONCE subscriptions we send an update for each individual
       // leaf, we do not use any_val to aggregate in a ygot-generated protobuf
@@ -763,6 +771,7 @@ class SubscriptionStreamMgr {
     }
 
     std::string xpath;
+    bool on_change;
     StreamSchedule schedule;
     TimePoint retry_at{TimePoint::min()};  // only used after an error
     struct StoredValue {

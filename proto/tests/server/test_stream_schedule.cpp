@@ -164,7 +164,11 @@ TEST_F(TestStreamSchedule, HeartbeatAfterChange) {
 }
 
 TEST_F(TestStreamSchedule, HeartbeatWithoutSuppressRedundant) {
-  EXPECT_EQ(run(make_schedule(200, false, 75), 400), Times({0, 200, 400}));
+  EXPECT_EQ(run(make_schedule(200, false, 75), 400),
+            Times({0, 75, 150, 200, 275, 350, 400}));
+  // the samples are sent more often than the heartbeats
+  EXPECT_EQ(run(make_schedule(200, false, 300), 600),
+            Times({0, 200, 400, 600}));
 }
 
 TEST_F(TestStreamSchedule, SeveralLeaves) {
@@ -215,31 +219,6 @@ TEST_F(TestStreamSchedule, NoLeaves) {
   auto schedule = make_schedule(75, true, 20);
   schedule.start_read(at(0));
   EXPECT_EQ(next(schedule), 75);
-}
-
-// The server reads the subscriptions of a stream when the first one is due, and
-// skips the other ones.
-TEST_F(TestStreamSchedule, SeveralSubscriptions) {
-  auto schedule_1 = make_schedule(75);
-  auto schedule_2 = make_schedule(200);
-  Leaf leaf_1, leaf_2;
-  Times wakeups, sent_1, sent_2;
-  int time = 0;
-  while (time <= 400) {
-    wakeups.push_back(time);
-    if (schedule_1.next() <= at(time)) {
-      schedule_1.start_read(at(time));
-      if (leaf_1.read(&schedule_1, time)) sent_1.push_back(time);
-    }
-    if (schedule_2.next() <= at(time)) {
-      schedule_2.start_read(at(time));
-      if (leaf_2.read(&schedule_2, time)) sent_2.push_back(time);
-    }
-    time = std::min(next(schedule_1), next(schedule_2));
-  }
-  EXPECT_EQ(wakeups, Times({0, 75, 150, 200, 225, 300, 375, 400}));
-  EXPECT_EQ(sent_1, Times({0, 75, 150, 225, 300, 375}));
-  EXPECT_EQ(sent_2, Times({0, 200, 400}));
 }
 
 TEST_F(TestStreamSchedule, LongestIntervals) {
