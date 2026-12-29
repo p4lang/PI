@@ -978,6 +978,7 @@ class TestGNMISysrepoSubscribeStream : public TestGNMISysrepo {
   // a separate one.
   void check_rejected() {
     ClientContext rejected_context;
+    rejected_context.set_deadline(Clock::now() + 4 * timeout);
     auto rejected_stream = gnmi_stub->Subscribe(&rejected_context);
     EXPECT_TRUE(rejected_stream->Write(req));
     EXPECT_FALSE(rejected_stream->Read(&rep));
