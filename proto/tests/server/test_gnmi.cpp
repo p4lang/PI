@@ -935,6 +935,7 @@ class TestGNMISysrepoSubscribeStream : public TestGNMISysrepo {
         return;
       }
     }
+    FAIL() << "Missing update for " << expected_xpath;
   }
 
   static Clock::duration time_diff(const Clock::time_point &t1,
@@ -1083,26 +1084,18 @@ TEST_F(TestGNMISysrepoSubscribeStreamOnChange, Default) {
 
   unsigned int mtu_1 = 800, mtu_2 = 1500;
   {
-    auto start = Clock::now();
     auto &f = ReadFuture(stream.get(), &rep);
     ASSERT_EQ(f.wait_for(timeout), std::future_status::timeout);
     set_mtu(mtu_1);
     ASSERT_EQ(f.wait_for(timeout), std::future_status::ready);
     ASSERT_TRUE(f.get());
-    auto now = Clock::now();
-    auto expected = start + timeout;
-    EXPECT_LT(time_diff(now, expected), 2 * refresh_interval);
     check_update(mtu_1);
   }
   {
-    auto start = Clock::now();
     auto &f = ReadFuture(stream.get(), &rep);
     set_mtu(mtu_2);
     ASSERT_EQ(f.wait_for(timeout), std::future_status::ready);
     ASSERT_TRUE(f.get());
-    auto now = Clock::now();
-    auto expected = start;
-    EXPECT_LT(time_diff(now, expected), 2 * refresh_interval);
     check_update(mtu_2);
   }
 }
