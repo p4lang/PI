@@ -17,4 +17,5 @@ meter_set MeterA 9 :3 200:3
 meter_set MeterA 9 -1:3 200:3
 meter_set MeterA 9 18446744073709551616:3 200:3
 meter_set MeterA 9 100:3 200:12abc
+meter_set MeterA 9 100:1 200:2 300:3
 meter_read_spec MeterA 9

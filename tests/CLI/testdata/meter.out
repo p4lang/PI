@@ -88,6 +88,8 @@ Invalid rate config
 ????
 Invalid rate config
 ????
+Too many rates provided
+????
 Dumping meter spec:
 	Meter unit: bytes
 	Meter type: color unaware

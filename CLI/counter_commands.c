@@ -26,10 +26,7 @@
 #include <PI/pi.h>
 #include <PI/pi_counter.h>
 
-#include <ctype.h>
-#include <errno.h>
 #include <inttypes.h>
-#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -61,23 +58,6 @@ static void print_counter_data(const pi_counter_data_t *counter_data) {
     printf("\tBytes: %" PRIu64 "\n", counter_data->bytes);
 }
 
-// return 0 if success, 1 if bad format or out of range
-static int parse_counter_value(const char *v_str, pi_counter_value_t *v) {
-  if (!v_str) return 1;
-  const char *p = v_str;
-  while (isspace((unsigned char)*p)) p++;
-  if (*p == '\0' || *p == '-') return 1;
-  errno = 0;
-  char *endptr;
-  unsigned long long parsed = strtoull(p, &endptr, 0);
-  if (errno == ERANGE || *endptr != '\0') return 1;
-#if ULLONG_MAX > UINT64_MAX
-  if (parsed > UINT64_MAX) return 1;
-#endif
-  *v = (pi_counter_value_t)parsed;
-  return 0;
-}
-
 // return 0 if success, 1 if bad format
 static int parse_counter_data(pi_counter_data_t *counter_data) {
   memset(counter_data, 0, sizeof(*counter_data));
@@ -87,7 +67,7 @@ static int parse_counter_data(pi_counter_data_t *counter_data) {
     parse_kv_pair(NULL, &type_str, &v_str);
     if (!type_str) break;
     pi_counter_value_t v;
-    if (parse_counter_value(v_str, &v)) return 1;
+    if (parse_u64(v_str, &v)) return 1;
     if (!strncmp("bytes", type_str, sizeof "bytes")) {
       if (counter_data->valid & PI_COUNTER_UNIT_BYTES) {
         printf("Do not specify same unit type twice\n");
