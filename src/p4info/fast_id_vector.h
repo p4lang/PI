@@ -22,9 +22,9 @@
 #ifndef PI_SRC_P4INFO_FAST_ID_VECTOR_H_
 #define PI_SRC_P4INFO_FAST_ID_VECTOR_H_
 
-#include <PI/pi_base.h>
-
 #include <stddef.h>
+
+#include <PI/pi_base.h>
 
 // A vector of ids optimized for p4info. The vector can only grow and ids are
 // stored inline until a limit is reached, at which point they are relocated to
@@ -33,12 +33,12 @@
 #define ID_VECTOR_INLINE_IDS 8
 
 typedef struct id_vector_s {
-  size_t size;
-  size_t capacity;
-  union {
-    pi_p4_id_t *indirect;
-    pi_p4_id_t direct[ID_VECTOR_INLINE_IDS];
-  } ids;
+    size_t size;
+    size_t capacity;
+    union {
+        pi_p4_id_t *indirect;
+        pi_p4_id_t direct[ID_VECTOR_INLINE_IDS];
+    } ids;
 } id_vector_t;
 
 void id_vector_init(id_vector_t *id_vector);
@@ -49,8 +49,7 @@ void id_vector_push_back(id_vector_t *id_vector, pi_p4_id_t id);
 
 #define ID_VECTOR_PUSH_BACK(vec, id) id_vector_push_back(&vec, id);
 
-#define ID_VECTOR_GET(vec) \
-  ((vec.size <= ID_VECTOR_INLINE_IDS) ? vec.ids.direct : vec.ids.indirect)
+#define ID_VECTOR_GET(vec) ((vec.size <= ID_VECTOR_INLINE_IDS) ? vec.ids.direct : vec.ids.indirect)
 
 #define ID_VECTOR_NUM(vec) (vec.size)
 

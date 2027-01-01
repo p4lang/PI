@@ -14,12 +14,10 @@
 // limitations under the License.
 
 #include <grpcpp/grpcpp.h>
-
 #include <gtest/gtest.h>
 
-#include "p4/server/v1/config.grpc.pb.h"
-
 #include "matchers.h"
+#include "p4/server/v1/config.grpc.pb.h"
 #include "utils.h"
 
 namespace p4serverv1 = ::p4::server::v1;
@@ -31,34 +29,32 @@ namespace testing {
 using grpc::ClientContext;
 
 TEST(TestServerConfig, GetAndSet) {
-  int device_id{1};
-  TestServer server;
+    int device_id{1};
+    TestServer server;
 
-  auto channel = grpc::CreateChannel(
-      server.bind_addr(), grpc::InsecureChannelCredentials());
-  auto stub = p4serverv1::ServerConfig::NewStub(channel);
+    auto channel = grpc::CreateChannel(server.bind_addr(), grpc::InsecureChannelCredentials());
+    auto stub = p4serverv1::ServerConfig::NewStub(channel);
 
-  p4serverv1::Config config;
-  config.mutable_stream()->set_error_reporting(
-      p4serverv1::StreamConfig::DETAILED);
+    p4serverv1::Config config;
+    config.mutable_stream()->set_error_reporting(p4serverv1::StreamConfig::DETAILED);
 
-  {
-    p4serverv1::SetRequest request;
-    request.set_device_id(device_id);
-    request.mutable_config()->CopyFrom(config);
-    ClientContext context;
-    p4serverv1::SetResponse response;
-    EXPECT_TRUE(stub->Set(&context, request, &response).ok());
-  }
+    {
+        p4serverv1::SetRequest request;
+        request.set_device_id(device_id);
+        request.mutable_config()->CopyFrom(config);
+        ClientContext context;
+        p4serverv1::SetResponse response;
+        EXPECT_TRUE(stub->Set(&context, request, &response).ok());
+    }
 
-  {
-    p4serverv1::GetRequest request;
-    request.set_device_id(device_id);
-    ClientContext context;
-    p4serverv1::GetResponse response;
-    EXPECT_TRUE(stub->Get(&context, request, &response).ok());
-    EXPECT_PROTO_EQ(response.config(), config);
-  }
+    {
+        p4serverv1::GetRequest request;
+        request.set_device_id(device_id);
+        ClientContext context;
+        p4serverv1::GetResponse response;
+        EXPECT_TRUE(stub->Get(&context, request, &response).ok());
+        EXPECT_PROTO_EQ(response.config(), config);
+    }
 }
 
 }  // namespace testing

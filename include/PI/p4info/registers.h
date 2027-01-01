@@ -26,21 +26,17 @@
 extern "C" {
 #endif
 
-pi_p4_id_t pi_p4info_register_id_from_name(const pi_p4info_t *p4info,
-                                           const char *name);
+pi_p4_id_t pi_p4info_register_id_from_name(const pi_p4info_t *p4info, const char *name);
 
-const char *pi_p4info_register_name_from_id(const pi_p4info_t *p4info,
-                                            pi_p4_id_t register_id);
+const char *pi_p4info_register_name_from_id(const pi_p4info_t *p4info, pi_p4_id_t register_id);
 
 //! Returns the number of cells in the register array.
-size_t pi_p4info_register_get_size(const pi_p4info_t *p4info,
-                                   pi_p4_id_t register_id);
+size_t pi_p4info_register_get_size(const pi_p4info_t *p4info, pi_p4_id_t register_id);
 
 //! Returns the bitwidth of one cell of the register array, or 0 if the type of
 //! the cells is not supported. See PI/pi_register.h for the supported types and
 //! for how their values are laid out in the cells.
-size_t pi_p4info_register_get_bitwidth(const pi_p4info_t *p4info,
-                                       pi_p4_id_t register_id);
+size_t pi_p4info_register_get_bitwidth(const pi_p4info_t *p4info, pi_p4_id_t register_id);
 
 pi_p4_id_t pi_p4info_register_begin(const pi_p4info_t *p4info);
 pi_p4_id_t pi_p4info_register_next(const pi_p4info_t *p4info, pi_p4_id_t id);

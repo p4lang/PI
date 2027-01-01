@@ -22,9 +22,9 @@
 #ifndef PROTO_P4INFO_PI_PROTO_P4INFO_TO_AND_FROM_PROTO_H_
 #define PROTO_P4INFO_PI_PROTO_P4INFO_TO_AND_FROM_PROTO_H_
 
-#include "p4/config/v1/p4info.pb.h"
-
 #include <PI/p4info.h>
+
+#include "p4/config/v1/p4info.pb.h"
 
 namespace pi {
 
@@ -33,8 +33,7 @@ namespace p4info {
 p4::config::v1::P4Info p4info_serialize_to_proto(const pi_p4info_t *p4info);
 
 // returns true if success, false otherwise
-bool p4info_proto_reader(const p4::config::v1::P4Info &p4info_proto,
-                         pi_p4info_t **p4info);
+bool p4info_proto_reader(const p4::config::v1::P4Info &p4info_proto, pi_p4info_t **p4info);
 
 }  // namespace p4info
 

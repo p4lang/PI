@@ -21,8 +21,8 @@
 
 #pragma once
 
-#include <string>
 #include <mutex>
+#include <string>
 
 struct MHD_Daemon;
 
@@ -30,24 +30,23 @@ class SimpleRouterMgr;
 
 class WebServer {
  public:
-  WebServer(SimpleRouterMgr *simple_router_mgr, int port = 8888);
-  ~WebServer();
+    WebServer(SimpleRouterMgr *simple_router_mgr, int port = 8888);
+    ~WebServer();
 
-  void set_json_name(const std::string &json_name);
-  std::string get_json_name() const;
+    void set_json_name(const std::string &json_name);
+    std::string get_json_name() const;
 
-  int query_counter(const std::string &counter_name, size_t index,
-                    uint64_t *packets, uint64_t *bytes);
+    int query_counter(const std::string &counter_name, size_t index, uint64_t *packets,
+                      uint64_t *bytes);
 
-  int update_json_config(const std::string &config_buffer,
-                         const std::string *p4info_buffer);
+    int update_json_config(const std::string &config_buffer, const std::string *p4info_buffer);
 
-  int start();
+    int start();
 
  private:
-  SimpleRouterMgr *simple_router_mgr{nullptr};
-  int port;
-  std::string current_json{""};
-  struct MHD_Daemon *daemon{NULL};
-  mutable std::mutex mutex;
+    SimpleRouterMgr *simple_router_mgr{nullptr};
+    int port;
+    std::string current_json{""};
+    struct MHD_Daemon *daemon{NULL};
+    mutable std::mutex mutex;
 };

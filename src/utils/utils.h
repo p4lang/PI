@@ -22,9 +22,9 @@
 #ifndef htonll
 static inline uint64_t htonll(uint64_t n) {
 #if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
-  return n;
+    return n;
 #else
-  return (((uint64_t)htonl(n)) << 32) + htonl(n >> 32);
+    return (((uint64_t)htonl(n)) << 32) + htonl(n >> 32);
 #endif
 }
 #endif  // htonll
@@ -32,9 +32,9 @@ static inline uint64_t htonll(uint64_t n) {
 #ifndef ntohll
 static inline uint64_t ntohll(uint64_t n) {
 #if __BYTE_ORDER__ == __BIG_ENDIAN__
-  return n;
+    return n;
 #else
-  return (((uint64_t)ntohl(n)) << 32) + ntohl(n >> 32);
+    return (((uint64_t)ntohl(n)) << 32) + ntohl(n >> 32);
 #endif
 }
 #endif  // ntohll

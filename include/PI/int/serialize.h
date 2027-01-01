@@ -22,14 +22,14 @@
 #ifndef PI_INT_SERIALIZE_H_
 #define PI_INT_SERIALIZE_H_
 
+#include <stddef.h>
+#include <stdint.h>
+
 #include <PI/pi_base.h>
 #include <PI/pi_counter.h>
 #include <PI/pi_learn.h>
 #include <PI/pi_meter.h>
 #include <PI/pi_tables.h>
-
-#include <stddef.h>
-#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -45,25 +45,25 @@ typedef pi_entry_handle_t s_pi_entry_handle_t;
 typedef pi_indirect_handle_t s_pi_indirect_handle_t;
 typedef uint64_t s_pi_dev_id_t;
 typedef struct __attribute__((packed)) {
-  s_pi_dev_id_t _dev_id;
-  uint32_t _dev_pipe_mask;
+    s_pi_dev_id_t _dev_id;
+    uint32_t _dev_pipe_mask;
 } s_pi_dev_tgt_t;
 typedef uint32_t s_pi_status_t;
 typedef pi_session_handle_t s_pi_session_handle_t;
 typedef uint32_t s_pi_action_entry_type_t;
 typedef uint64_t s_pi_counter_value_t;
 typedef struct __attribute__((packed)) {
-  uint32_t valid;
-  s_pi_counter_value_t bytes;
-  s_pi_counter_value_t packets;
+    uint32_t valid;
+    s_pi_counter_value_t bytes;
+    s_pi_counter_value_t packets;
 } s_pi_counter_data_t;
 typedef struct __attribute__((packed)) {
-  uint64_t cir;
-  uint32_t cburst;
-  uint64_t pir;
-  uint32_t pburst;
-  uint32_t unit;
-  uint32_t type;
+    uint64_t cir;
+    uint32_t cburst;
+    uint64_t pir;
+    uint32_t pburst;
+    uint32_t unit;
+    uint32_t type;
 } s_pi_meter_spec_t;
 typedef uint64_t s_pi_learn_msg_id_t;
 

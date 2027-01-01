@@ -39,199 +39,185 @@ namespace {
 
 // count leading zeros in byte
 uint8_t clz(uint8_t byte) {
-  static constexpr uint8_t clz_table[16] =
-      {4, 3, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0};
-  uint8_t half_byte_hi = byte >> 4;
-  uint8_t half_byte_lo = byte & 0x0f;
-  return (half_byte_hi == 0) ?
-      (4 + clz_table[half_byte_lo]) : clz_table[half_byte_hi];
+    static constexpr uint8_t clz_table[16] = {4, 3, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0};
+    uint8_t half_byte_hi = byte >> 4;
+    uint8_t half_byte_lo = byte & 0x0f;
+    return (half_byte_hi == 0) ? (4 + clz_table[half_byte_lo]) : clz_table[half_byte_hi];
 }
 
 // count trailing zeros in byte
 uint8_t ctz(uint8_t b) {
-  static constexpr uint8_t ctz_table[16] =
-      {4, 0, 1, 0, 2, 0, 1, 0, 3, 0, 1, 0, 2, 0, 1, 0};
-  uint8_t half_byte_hi = b >> 4;
-  uint8_t half_byte_lo = b & 0x0f;
-  return (half_byte_lo == 0) ?
-      (4 + ctz_table[half_byte_hi]) : ctz_table[half_byte_lo];
+    static constexpr uint8_t ctz_table[16] = {4, 0, 1, 0, 2, 0, 1, 0, 3, 0, 1, 0, 2, 0, 1, 0};
+    uint8_t half_byte_hi = b >> 4;
+    uint8_t half_byte_lo = b & 0x0f;
+    return (half_byte_lo == 0) ? (4 + ctz_table[half_byte_hi]) : ctz_table[half_byte_lo];
 }
 
 }  // namespace
 
-StatusOr<std::string> bytestring_p4rt_to_pi(const std::string &str,
-                                            size_t nbits) {
-  size_t nbytes = (nbits + 7) / 8;
-  if (str.size() < nbytes) {
-    auto pi_str = str;
-    pi_str.insert(0, nbytes - str.size(), 0);
-    return pi_str;
-  }
-  size_t leading_zeros = 0;
-  size_t i = 0;
-  for (; i < str.size(); i++) {
-    if (str[i] != 0) break;
-    leading_zeros += 8;
-  }
-  if (i == str.size()) {
-    return std::string(nbytes, 0);
-  }
-  leading_zeros += static_cast<size_t>(clz(static_cast<uint8_t>(str[i])));
-  auto nbits_set = static_cast<size_t>(str.size() * 8 - leading_zeros);
-  if (nbits_set > nbits) {
-    RETURN_ERROR_STATUS(
-        Code::INVALID_ARGUMENT,
-        "Bytestring provided does not fit within {} bits",
-        nbits);
-  }
-  return str.substr(str.size() - nbytes);
+StatusOr<std::string> bytestring_p4rt_to_pi(const std::string &str, size_t nbits) {
+    size_t nbytes = (nbits + 7) / 8;
+    if (str.size() < nbytes) {
+        auto pi_str = str;
+        pi_str.insert(0, nbytes - str.size(), 0);
+        return pi_str;
+    }
+    size_t leading_zeros = 0;
+    size_t i = 0;
+    for (; i < str.size(); i++) {
+        if (str[i] != 0) break;
+        leading_zeros += 8;
+    }
+    if (i == str.size()) {
+        return std::string(nbytes, 0);
+    }
+    leading_zeros += static_cast<size_t>(clz(static_cast<uint8_t>(str[i])));
+    auto nbits_set = static_cast<size_t>(str.size() * 8 - leading_zeros);
+    if (nbits_set > nbits) {
+        RETURN_ERROR_STATUS(Code::INVALID_ARGUMENT,
+                            "Bytestring provided does not fit within {} bits", nbits);
+    }
+    return str.substr(str.size() - nbytes);
 }
 
 std::string bytestring_pi_to_p4rt(const std::string &str) {
-  return bytestring_pi_to_p4rt(str.data(), str.size());
+    return bytestring_pi_to_p4rt(str.data(), str.size());
 }
 
 std::string bytestring_pi_to_p4rt(const char *str, size_t n) {
-  size_t i = 0;
-  for (; i < n; i++) {
-    if (str[i] != 0) break;
-  }
-  if (i == n) return std::string(1, 0);
-  return std::string(str + i, n - i);
+    size_t i = 0;
+    for (; i < n; i++) {
+        if (str[i] != 0) break;
+    }
+    if (i == n) return std::string(1, 0);
+    return std::string(str + i, n - i);
 }
 
-StatusOr<std::string> bytestring_p4rt_to_pi_signed(const std::string &str,
-                                                   size_t nbits) {
-  size_t nbytes = (nbits + 7) / 8;
-  // as for unsigned values, an empty bytestring is accepted as 0
-  if (str.empty()) return std::string(nbytes, 0);
-  bool negative = (static_cast<uint8_t>(str[0]) & 0x80) != 0;
-  char sign_byte = negative ? '\xff' : '\x00';
-  // undo sign extension to find out how many bits are needed for the value,
-  // including the sign bit
-  size_t i = 0;
-  for (; i < str.size(); i++) {
-    if (str[i] != sign_byte) break;
-  }
-  size_t nbits_needed = 1;  // for 0 and -1
-  if (i < str.size()) {
-    auto byte = static_cast<uint8_t>(str[i]);
-    if (negative) byte = static_cast<uint8_t>(~byte);
-    nbits_needed = (str.size() - i) * 8 - clz(byte) + 1;
-  }
-  if (nbits_needed > nbits) {
-    RETURN_ERROR_STATUS(
-        Code::INVALID_ARGUMENT,
-        "Bytestring provided does not fit within {} bits (signed)", nbits);
-  }
-  std::string pi_str;
-  if (str.size() < nbytes) {
-    pi_str = str;
-    pi_str.insert(0, nbytes - str.size(), sign_byte);
-  } else {
-    pi_str = str.substr(str.size() - nbytes);
-  }
-  if (nbits % 8 != 0)
-    pi_str[0] = static_cast<char>(pi_str[0] & ((1 << (nbits % 8)) - 1));
-  return pi_str;
+StatusOr<std::string> bytestring_p4rt_to_pi_signed(const std::string &str, size_t nbits) {
+    size_t nbytes = (nbits + 7) / 8;
+    // as for unsigned values, an empty bytestring is accepted as 0
+    if (str.empty()) return std::string(nbytes, 0);
+    bool negative = (static_cast<uint8_t>(str[0]) & 0x80) != 0;
+    char sign_byte = negative ? '\xff' : '\x00';
+    // undo sign extension to find out how many bits are needed for the value,
+    // including the sign bit
+    size_t i = 0;
+    for (; i < str.size(); i++) {
+        if (str[i] != sign_byte) break;
+    }
+    size_t nbits_needed = 1;  // for 0 and -1
+    if (i < str.size()) {
+        auto byte = static_cast<uint8_t>(str[i]);
+        if (negative) byte = static_cast<uint8_t>(~byte);
+        nbits_needed = (str.size() - i) * 8 - clz(byte) + 1;
+    }
+    if (nbits_needed > nbits) {
+        RETURN_ERROR_STATUS(Code::INVALID_ARGUMENT,
+                            "Bytestring provided does not fit within {} bits (signed)", nbits);
+    }
+    std::string pi_str;
+    if (str.size() < nbytes) {
+        pi_str = str;
+        pi_str.insert(0, nbytes - str.size(), sign_byte);
+    } else {
+        pi_str = str.substr(str.size() - nbytes);
+    }
+    if (nbits % 8 != 0) pi_str[0] = static_cast<char>(pi_str[0] & ((1 << (nbits % 8)) - 1));
+    return pi_str;
 }
 
-std::string bytestring_pi_to_p4rt_signed(const std::string &str,
-                                         size_t nbits) {
-  if (str.empty()) return std::string(1, 0);
-  std::string p4rt_str(str);
-  // sign-extend the value from bit nbits - 1 to the whole first byte
-  if (nbits % 8 != 0) {
-    int mask = (1 << (nbits % 8)) - 1;
-    int byte = p4rt_str[0] & mask;
-    if (byte & (1 << (nbits % 8 - 1))) byte |= ~mask;
-    p4rt_str[0] = static_cast<char>(byte);
-  }
-  char sign_byte = (static_cast<uint8_t>(p4rt_str[0]) & 0x80) ? '\xff' : '\x00';
-  // remove the bytes which only repeat the sign bit of the next byte
-  size_t i = 0;
-  for (; i + 1 < p4rt_str.size(); i++) {
-    if (p4rt_str[i] != sign_byte) break;
-    if ((p4rt_str[i + 1] & 0x80) != (sign_byte & 0x80)) break;
-  }
-  return p4rt_str.substr(i);
+std::string bytestring_pi_to_p4rt_signed(const std::string &str, size_t nbits) {
+    if (str.empty()) return std::string(1, 0);
+    std::string p4rt_str(str);
+    // sign-extend the value from bit nbits - 1 to the whole first byte
+    if (nbits % 8 != 0) {
+        int mask = (1 << (nbits % 8)) - 1;
+        int byte = p4rt_str[0] & mask;
+        if (byte & (1 << (nbits % 8 - 1))) byte |= ~mask;
+        p4rt_str[0] = static_cast<char>(byte);
+    }
+    char sign_byte = (static_cast<uint8_t>(p4rt_str[0]) & 0x80) ? '\xff' : '\x00';
+    // remove the bytes which only repeat the sign bit of the next byte
+    size_t i = 0;
+    for (; i + 1 < p4rt_str.size(); i++) {
+        if (p4rt_str[i] != sign_byte) break;
+        if ((p4rt_str[i + 1] & 0x80) != (sign_byte & 0x80)) break;
+    }
+    return p4rt_str.substr(i);
 }
 
-Status bytestring_to_pi_port(const std::string &str, pi_port_t* result) {
-  if (str.empty()) {
-    RETURN_ERROR_STATUS(Code::INVALID_ARGUMENT,
-                        "Port must not be the empty string");
-  }
-  if (str.size() > 4) {
-    RETURN_ERROR_STATUS(Code::UNIMPLEMENTED,
-                        "Got port of %d bytes, but only 4 bytes are supported",
-                        str.size());
-  }
+Status bytestring_to_pi_port(const std::string &str, pi_port_t *result) {
+    if (str.empty()) {
+        RETURN_ERROR_STATUS(Code::INVALID_ARGUMENT, "Port must not be the empty string");
+    }
+    if (str.size() > 4) {
+        RETURN_ERROR_STATUS(Code::UNIMPLEMENTED,
+                            "Got port of %d bytes, but only 4 bytes are supported", str.size());
+    }
 
-  uint32_t value = 0;
-  for (char byte : str) {
-    value <<= 8;
-    value += static_cast<uint8_t>(byte);
-  }
-  // Casting from unsigned to signed is implementation-defined if the source
-  // value would not fit in the destination, so we use memcpy as a work-around.
-  static_assert(sizeof(pi_port_t) == 4, "invariant broken");
-  memcpy(result, &value, 4);
+    uint32_t value = 0;
+    for (char byte : str) {
+        value <<= 8;
+        value += static_cast<uint8_t>(byte);
+    }
+    // Casting from unsigned to signed is implementation-defined if the source
+    // value would not fit in the destination, so we use memcpy as a work-around.
+    static_assert(sizeof(pi_port_t) == 4, "invariant broken");
+    memcpy(result, &value, 4);
 
-  if (*result <= 0) {
-    RETURN_ERROR_STATUS(Code::INVALID_ARGUMENT, "Port must be non-negative.");
-  }
-  RETURN_OK_STATUS();
+    if (*result <= 0) {
+        RETURN_ERROR_STATUS(Code::INVALID_ARGUMENT, "Port must be non-negative.");
+    }
+    RETURN_OK_STATUS();
 }
 std::string pi_port_to_bytestring(pi_port_t port, size_t num_bytes) {
-  if (num_bytes == 0) return "";
-  std::string result;
-  result.resize(num_bytes);
-  static_assert(sizeof(pi_port_t) == sizeof(uint32_t), "invariant broken");
-  uint32_t value = static_cast<uint32_t>(port);
-  for (int i = num_bytes - 1; i >= 0; --i) {
-    result[i] = value & 0xffu;
-    value >>= 8;
-  }
-  return result;
+    if (num_bytes == 0) return "";
+    std::string result;
+    result.resize(num_bytes);
+    static_assert(sizeof(pi_port_t) == sizeof(uint32_t), "invariant broken");
+    uint32_t value = static_cast<uint32_t>(port);
+    for (int i = num_bytes - 1; i >= 0; --i) {
+        result[i] = value & 0xffu;
+        value >>= 8;
+    }
+    return result;
 }
 
 Code check_proto_bytestring(const std::string &str, size_t nbits) {
-  size_t nbytes = (nbits + 7) / 8;
-  if (str.size() != nbytes) return Code::INVALID_ARGUMENT;
-  size_t zero_nbits = (nbytes * 8) - nbits;
-  auto not_zero_pos = static_cast<size_t>(clz(static_cast<uint8_t>(str[0])));
-  if (not_zero_pos < zero_nbits) return Code::INVALID_ARGUMENT;
-  return Code::OK;
+    size_t nbytes = (nbits + 7) / 8;
+    if (str.size() != nbytes) return Code::INVALID_ARGUMENT;
+    size_t zero_nbits = (nbytes * 8) - nbits;
+    auto not_zero_pos = static_cast<size_t>(clz(static_cast<uint8_t>(str[0])));
+    if (not_zero_pos < zero_nbits) return Code::INVALID_ARGUMENT;
+    return Code::OK;
 }
 
 bool check_prefix_trailing_zeros(const std::string &str, int pLen) {
-  size_t bitwidth = str.size() * 8;
-  // must be guaranteed by caller
-  assert(pLen >= 0 && static_cast<size_t>(pLen) <= bitwidth);
-  size_t trailing_zeros = bitwidth - pLen;
-  size_t pos = str.size() - 1;
-  for (; trailing_zeros >= 8; trailing_zeros -= 8) {
-    if (str[pos] != 0) return false;
-    pos--;
-  }
-  return (trailing_zeros == 0) ||
-      (ctz(static_cast<uint8_t>(str[pos])) >= trailing_zeros);
+    size_t bitwidth = str.size() * 8;
+    // must be guaranteed by caller
+    assert(pLen >= 0 && static_cast<size_t>(pLen) <= bitwidth);
+    size_t trailing_zeros = bitwidth - pLen;
+    size_t pos = str.size() - 1;
+    for (; trailing_zeros >= 8; trailing_zeros -= 8) {
+        if (str[pos] != 0) return false;
+        pos--;
+    }
+    return (trailing_zeros == 0) || (ctz(static_cast<uint8_t>(str[pos])) >= trailing_zeros);
 }
 
 std::string range_default_lo(size_t nbits) {
-  size_t nbytes = (nbits + 7) / 8;
-  return std::string(nbytes, '\x00');
+    size_t nbytes = (nbits + 7) / 8;
+    return std::string(nbytes, '\x00');
 }
 
 std::string range_default_hi(size_t nbits) {
-  size_t nbytes = (nbits + 7) / 8;
-  std::string hi(nbytes, '\xff');
-  size_t zero_nbits = (nbytes * 8) - nbits;
-  uint8_t mask = 0xff >> zero_nbits;
-  hi[0] &= static_cast<char>(mask);
-  assert(check_proto_bytestring(hi, nbits) == Code::OK);
-  return hi;
+    size_t nbytes = (nbits + 7) / 8;
+    std::string hi(nbytes, '\xff');
+    size_t zero_nbits = (nbytes * 8) - nbits;
+    uint8_t mask = 0xff >> zero_nbits;
+    hi[0] &= static_cast<char>(mask);
+    assert(check_proto_bytestring(hi, nbits) == Code::OK);
+    return hi;
 }
 
 }  // namespace common

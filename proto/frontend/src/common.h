@@ -32,7 +32,6 @@
 
 #include "google/rpc/code.pb.h"
 #include "google/rpc/status.pb.h"
-
 #include "report_error.h"
 #include "statusor.h"
 
@@ -63,89 +62,80 @@ class SessionTemp;
 template <typename S, typename T>
 class SessionCleanup {
  public:
-  Status local_cleanup() {
-    int error_cnt = 0;
-    Status status;
-    for (auto task_it = cleanup_tasks.rbegin();
-         task_it != cleanup_tasks.rend();
-         ++task_it) {
-      status = (*task_it)->cleanup(*static_cast<S *>(this));
-      if (IS_ERROR(status)) error_cnt++;
+    Status local_cleanup() {
+        int error_cnt = 0;
+        Status status;
+        for (auto task_it = cleanup_tasks.rbegin(); task_it != cleanup_tasks.rend(); ++task_it) {
+            status = (*task_it)->cleanup(*static_cast<S *>(this));
+            if (IS_ERROR(status)) error_cnt++;
+        }
+        cleanup_tasks.clear();
+        cleanup_scopes.clear();
+        if (error_cnt == 0) RETURN_OK_STATUS();
+        if (error_cnt == 1) return status;
+        RETURN_ERROR_STATUS(Code::INTERNAL,
+                            "{} serious errors when encountered during cleanup; you may need to "
+                            "reboot the device",
+                            error_cnt);
     }
-    cleanup_tasks.clear();
-    cleanup_scopes.clear();
-    if (error_cnt == 0) RETURN_OK_STATUS();
-    if (error_cnt == 1) return status;
-    RETURN_ERROR_STATUS(
-        Code::INTERNAL,
-        "{} serious errors when encountered during cleanup; you may need to "
-        "reboot the device", error_cnt);
-  }
 
-  void cleanup_scope_push() {
-    cleanup_scopes.push_back(cleanup_tasks.size());
-  }
+    void cleanup_scope_push() { cleanup_scopes.push_back(cleanup_tasks.size()); }
 
-  void cleanup_scope_pop() {
-    cleanup_tasks.resize(cleanup_scopes.back());
-    cleanup_scopes.pop_back();
-  }
+    void cleanup_scope_pop() {
+        cleanup_tasks.resize(cleanup_scopes.back());
+        cleanup_scopes.pop_back();
+    }
 
-  T *cleanup_task_push(std::unique_ptr<T> task) {
-    cleanup_tasks.push_back(std::move(task));
-    return cleanup_tasks.back().get();
-  }
+    T *cleanup_task_push(std::unique_ptr<T> task) {
+        cleanup_tasks.push_back(std::move(task));
+        return cleanup_tasks.back().get();
+    }
 
-  T *cleanup_task_back() {
-    return cleanup_tasks.back().get();
-  }
+    T *cleanup_task_back() { return cleanup_tasks.back().get(); }
 
  protected:
-  ~SessionCleanup() { }
+    ~SessionCleanup() {}
 
  private:
-  std::vector<std::unique_ptr<T> > cleanup_tasks;
-  std::vector<size_t> cleanup_scopes;
+    std::vector<std::unique_ptr<T>> cleanup_tasks;
+    std::vector<size_t> cleanup_scopes;
 };
 
 struct LocalCleanupIface {
-  virtual ~LocalCleanupIface() { }
+    virtual ~LocalCleanupIface() {}
 
-  virtual Status cleanup(const SessionTemp &session) = 0;
-  virtual void cancel() = 0;
+    virtual Status cleanup(const SessionTemp &session) = 0;
+    virtual void cancel() = 0;
 };
 
 // SessionTemp is used to manage a P4Runtime WriteRequest message. All
 // operations in the message are executed as part of the same PI batch, the
 // SessionTemp destructor will block until all operations have been completed in
 // HW.
-class SessionTemp final
-    : public SessionCleanup<SessionTemp, LocalCleanupIface> {
+class SessionTemp final : public SessionCleanup<SessionTemp, LocalCleanupIface> {
  public:
-  explicit SessionTemp(bool batch = false)
-      : batch(batch) {
-    pi_session_init(&sess);
-    if (batch) pi_batch_begin(sess);
-  }
+    explicit SessionTemp(bool batch = false) : batch(batch) {
+        pi_session_init(&sess);
+        if (batch) pi_batch_begin(sess);
+    }
 
-  ~SessionTemp() {
-    if (batch) pi_batch_end(sess, true  /* hw_sync */);
-    pi_session_cleanup(sess);
-  }
+    ~SessionTemp() {
+        if (batch) pi_batch_end(sess, true /* hw_sync */);
+        pi_session_cleanup(sess);
+    }
 
-  pi_session_handle_t get() const { return sess; }
+    pi_session_handle_t get() const { return sess; }
 
  private:
-  pi_session_handle_t sess;
-  bool batch;
+    pi_session_handle_t sess;
+    bool batch;
 };
 
 // bytestring_p4rt_to_pi converts any valid P4Runtime bytestring to the format
 // expected by PI. PI expects the length of the bytestring to be the same as the
 // size of the P4 type, which may require the P4Runtime bytestring to be padded
 // first.
-StatusOr<std::string> bytestring_p4rt_to_pi(const std::string &str,
-                                            size_t nbits);
+StatusOr<std::string> bytestring_p4rt_to_pi(const std::string &str, size_t nbits);
 
 // bytestring_pi_to_p4rt converts the PI bytestring to a canonical P4Runtime
 // bytestring.
@@ -156,8 +146,7 @@ std::string bytestring_pi_to_p4rt(const char *, size_t n);
 // P4Runtime bytestring may be sign-extended, and the PI bytestring is the 2's
 // complement representation of the value on nbits bits, with the padding bits
 // (if nbits is not a multiple of 8) set to 0.
-StatusOr<std::string> bytestring_p4rt_to_pi_signed(const std::string &str,
-                                                   size_t nbits);
+StatusOr<std::string> bytestring_p4rt_to_pi_signed(const std::string &str, size_t nbits);
 
 // Converts a PI bytestring for a signed value (see above) to a canonical
 // P4Runtime bytestring, i.e. the shortest 2's complement representation.
@@ -165,7 +154,7 @@ std::string bytestring_pi_to_p4rt_signed(const std::string &str, size_t nbits);
 
 // Converts the given bytestring to the given `pi_port_t` and return OK if
 // the bytestring fits into the port, or returns INVALID_ARGUMENT otherwise.
-Status bytestring_to_pi_port(const std::string &str, pi_port_t* result);
+Status bytestring_to_pi_port(const std::string &str, pi_port_t *result);
 
 // Converts the given `port` into a bytestring of `num_bytes` characters.
 // If `num_bytes > sizeof(pi_port_t)`, the initial bytes are zero.
@@ -181,7 +170,7 @@ std::string range_default_lo(size_t nbits);
 std::string range_default_hi(size_t nbits);
 
 inline Status make_invalid_p4_id_status() {
-  RETURN_ERROR_STATUS(Code::INVALID_ARGUMENT, "Invalid P4 id");
+    RETURN_ERROR_STATUS(Code::INVALID_ARGUMENT, "Invalid P4 id");
 }
 
 }  // namespace common

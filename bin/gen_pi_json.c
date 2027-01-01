@@ -21,38 +21,38 @@
 
 // Generates the PI JSON from the Bmv2 JSON
 
-#include <PI/p4info.h>
-#include <PI/pi.h>
-
 #include <stdio.h>
 #include <stdlib.h>
+
+#include <PI/p4info.h>
+#include <PI/pi.h>
 
 // TODO(antonin): this is just temporary, to ensure no logs go to stdout
 extern void pi_logs_off();
 
 int main(int argc, char *argv[]) {
-  if (argc != 2) {
-    fprintf(stderr, "P4 configuration needed.\n");
-    fprintf(stderr, "Usage: %s <path to config>\n", argv[0]);
-    return 1;
-  }
+    if (argc != 2) {
+        fprintf(stderr, "P4 configuration needed.\n");
+        fprintf(stderr, "Usage: %s <path to config>\n", argv[0]);
+        return 1;
+    }
 
-  pi_logs_off();
+    pi_logs_off();
 
-  pi_status_t status;
-  pi_p4info_t *p4info;
-  status = pi_add_config_from_file(argv[1], PI_CONFIG_TYPE_BMV2_JSON, &p4info);
-  if (status != PI_STATUS_SUCCESS) {
-    fprintf(stderr, "Error while loading config.\n");
-    return 1;
-  }
+    pi_status_t status;
+    pi_p4info_t *p4info;
+    status = pi_add_config_from_file(argv[1], PI_CONFIG_TYPE_BMV2_JSON, &p4info);
+    if (status != PI_STATUS_SUCCESS) {
+        fprintf(stderr, "Error while loading config.\n");
+        return 1;
+    }
 
-  char *native_json = pi_serialize_config(p4info, 1);
+    char *native_json = pi_serialize_config(p4info, 1);
 
-  printf("%s\n", native_json);
+    printf("%s\n", native_json);
 
-  pi_destroy_config(p4info);
-  pi_free_serialized_config(native_json);
+    pi_destroy_config(p4info);
+    pi_free_serialized_config(native_json);
 
-  return 0;
+    return 0;
 }

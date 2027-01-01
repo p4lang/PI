@@ -19,9 +19,9 @@
  *
  */
 
-#include <bm/Standard.h>
-
 #include "common.h"
+
+#include <bm/Standard.h>
 
 namespace pibmv2 {
 

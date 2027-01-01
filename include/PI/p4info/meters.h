@@ -33,29 +33,24 @@ extern "C" {
 
 // same as their PI equivalent, without the default option
 typedef enum {
-  PI_P4INFO_METER_UNIT_PACKETS = 1,
-  PI_P4INFO_METER_UNIT_BYTES = 2,
+    PI_P4INFO_METER_UNIT_PACKETS = 1,
+    PI_P4INFO_METER_UNIT_BYTES = 2,
 } pi_p4info_meter_unit_t;
 
 typedef enum {
-  PI_P4INFO_METER_TYPE_COLOR_AWARE = 1,
-  PI_P4INFO_METER_TYPE_COLOR_UNAWARE = 2,
+    PI_P4INFO_METER_TYPE_COLOR_AWARE = 1,
+    PI_P4INFO_METER_TYPE_COLOR_UNAWARE = 2,
 } pi_p4info_meter_type_t;
 
-pi_p4_id_t pi_p4info_meter_id_from_name(const pi_p4info_t *p4info,
-                                        const char *name);
+pi_p4_id_t pi_p4info_meter_id_from_name(const pi_p4info_t *p4info, const char *name);
 
-const char *pi_p4info_meter_name_from_id(const pi_p4info_t *p4info,
-                                         pi_p4_id_t meter_id);
+const char *pi_p4info_meter_name_from_id(const pi_p4info_t *p4info, pi_p4_id_t meter_id);
 
-pi_p4_id_t pi_p4info_meter_get_direct(const pi_p4info_t *p4info,
-                                      pi_p4_id_t meter_id);
+pi_p4_id_t pi_p4info_meter_get_direct(const pi_p4info_t *p4info, pi_p4_id_t meter_id);
 
-pi_p4info_meter_unit_t pi_p4info_meter_get_unit(const pi_p4info_t *p4info,
-                                                pi_p4_id_t meter_id);
+pi_p4info_meter_unit_t pi_p4info_meter_get_unit(const pi_p4info_t *p4info, pi_p4_id_t meter_id);
 
-pi_p4info_meter_type_t pi_p4info_meter_get_type(const pi_p4info_t *p4info,
-                                                pi_p4_id_t meter_id);
+pi_p4info_meter_type_t pi_p4info_meter_get_type(const pi_p4info_t *p4info, pi_p4_id_t meter_id);
 
 size_t pi_p4info_meter_get_size(const pi_p4info_t *p4info, pi_p4_id_t meter_id);
 
@@ -64,8 +59,7 @@ pi_p4_id_t pi_p4info_meter_next(const pi_p4info_t *p4info, pi_p4_id_t id);
 pi_p4_id_t pi_p4info_meter_end(const pi_p4info_t *p4info);
 
 pi_p4_id_t pi_p4info_direct_meter_begin(const pi_p4info_t *p4info);
-pi_p4_id_t pi_p4info_direct_meter_next(const pi_p4info_t *p4info,
-                                       pi_p4_id_t id);
+pi_p4_id_t pi_p4info_direct_meter_next(const pi_p4info_t *p4info, pi_p4_id_t id);
 pi_p4_id_t pi_p4info_direct_meter_end(const pi_p4info_t *p4info);
 
 #ifdef __cplusplus

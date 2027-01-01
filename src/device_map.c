@@ -27,75 +27,75 @@
 #include <string.h>
 
 struct device_entry_s {
-  pi_dev_id_t dev_id;
-  void *e;
+    pi_dev_id_t dev_id;
+    void *e;
 };
 
 void device_map_create(device_map_t *map) {
-  map->size = 0;
-  map->capacity = 8;  // initial capacity
-  map->entries = malloc(map->capacity * sizeof(*map->entries));
+    map->size = 0;
+    map->capacity = 8;  // initial capacity
+    map->entries = malloc(map->capacity * sizeof(*map->entries));
 }
 
 static bool binary_search(device_map_t *map, pi_dev_id_t dev_id, int *idx) {
-  int a = 0;
-  int b = map->size;
-  while (a < b) {
-    *idx = a + (b - a) / 2;
-    device_entry_t *entry = &map->entries[*idx];
-    if (dev_id < entry->dev_id) {
-      b = *idx;
-    } else if (dev_id > entry->dev_id) {
-      a = *idx + 1;
-    } else {
-      return true;
+    int a = 0;
+    int b = map->size;
+    while (a < b) {
+        *idx = a + (b - a) / 2;
+        device_entry_t *entry = &map->entries[*idx];
+        if (dev_id < entry->dev_id) {
+            b = *idx;
+        } else if (dev_id > entry->dev_id) {
+            a = *idx + 1;
+        } else {
+            return true;
+        }
     }
-  }
-  *idx = a;
-  return false;
+    *idx = a;
+    return false;
 }
 
 bool device_map_add(device_map_t *map, pi_dev_id_t dev_id, void *e) {
-  int idx;
-  if (binary_search(map, dev_id, &idx)) return false;  // already exists
-  if (map->size >= map->capacity) {
-    map->capacity *= 2;
-    map->entries = realloc(map->entries, map->capacity * sizeof(*map->entries));
-  }
-  // insert the new element at position "idx"
-  size_t size = (map->size - idx) * sizeof(*map->entries);
-  memmove(&map->entries[idx + 1], &map->entries[idx], size);
-  map->entries[idx].dev_id = dev_id;
-  map->entries[idx].e = e;
-  map->size++;
-  return true;
+    int idx;
+    if (binary_search(map, dev_id, &idx)) return false;  // already exists
+    if (map->size >= map->capacity) {
+        map->capacity *= 2;
+        map->entries = realloc(map->entries, map->capacity * sizeof(*map->entries));
+    }
+    // insert the new element at position "idx"
+    size_t size = (map->size - idx) * sizeof(*map->entries);
+    memmove(&map->entries[idx + 1], &map->entries[idx], size);
+    map->entries[idx].dev_id = dev_id;
+    map->entries[idx].e = e;
+    map->size++;
+    return true;
 }
 
 bool device_map_remove(device_map_t *map, pi_dev_id_t dev_id) {
-  int idx;
-  if (!binary_search(map, dev_id, &idx)) return false;  // not found
-  // we do not free up memory when we shrink the vector
-  size_t size = (map->size - idx - 1) * sizeof(*map->entries);
-  memmove(&map->entries[idx], &map->entries[idx + 1], size);
-  map->size--;
-  return true;
+    int idx;
+    if (!binary_search(map, dev_id, &idx)) return false;  // not found
+    // we do not free up memory when we shrink the vector
+    size_t size = (map->size - idx - 1) * sizeof(*map->entries);
+    memmove(&map->entries[idx], &map->entries[idx + 1], size);
+    map->size--;
+    return true;
 }
 
 bool device_map_exists(device_map_t *map, pi_dev_id_t dev_id) {
-  int idx;
-  return binary_search(map, dev_id, &idx);
+    int idx;
+    return binary_search(map, dev_id, &idx);
 }
 
 void *device_map_get(device_map_t *map, pi_dev_id_t dev_id) {
-  int idx;
-  if (!binary_search(map, dev_id, &idx)) return NULL;
-  return map->entries[idx].e;
+    int idx;
+    if (!binary_search(map, dev_id, &idx)) return NULL;
+    return map->entries[idx].e;
 }
 
 void device_map_for_each(device_map_t *map, DeviceMapApplyFn fn, void *cookie) {
-  for (int idx = 0; idx < map->size; idx++) {
-    fn(map->entries[idx].e, cookie);
-  }
+    for (int idx = 0; idx < map->size; idx++) {
+        fn(map->entries[idx].e, cookie);
+    }
 }
 
 size_t device_map_count(device_map_t *map) { return map->size; }

@@ -41,8 +41,8 @@ const pi_p4info_t *pi_get_device_p4info(pi_dev_id_t dev_id);
 
 //! Addresses for RPC server and notifications server (PUBSUB)
 typedef struct {
-  char *rpc_addr;
-  char *notifications_addr;
+    char *rpc_addr;
+    char *notifications_addr;
 } pi_remote_addr_t;
 
 // TODO(antonin): remove max_devices as it is not needed any more
@@ -50,9 +50,9 @@ typedef struct {
 pi_status_t pi_init(size_t max_devices, pi_remote_addr_t *remote_addr);
 
 typedef struct {
-  int end_of_extras;
-  const char *key;
-  const char *v;
+    int end_of_extras;
+    const char *key;
+    const char *v;
 } pi_assign_extra_t;
 
 //! Assigns a P4 config to a device. Different targets may need different
@@ -67,10 +67,8 @@ pi_status_t pi_assign_device(pi_dev_id_t dev_id, const pi_p4info_t *p4info,
 //! ready to swap configs at the target, call pi_update_device_end. Different
 //! target may need a different input at that stage, which is what \p
 //! device_data is for.
-pi_status_t pi_update_device_start(pi_dev_id_t dev_id,
-                                   const pi_p4info_t *p4info,
-                                   const char *device_data,
-                                   size_t device_data_size);
+pi_status_t pi_update_device_start(pi_dev_id_t dev_id, const pi_p4info_t *p4info,
+                                   const char *device_data, size_t device_data_size);
 
 //! Terminates a P4 config update sequence, see pi_update_device_start.
 pi_status_t pi_update_device_end(pi_dev_id_t dev_id);
@@ -103,11 +101,9 @@ pi_status_t pi_batch_end(pi_session_handle_t session_handle, bool hw_sync);
 pi_status_t pi_destroy();
 
 //! Callback type for packet-in.
-typedef void (*PIPacketInCb)(pi_dev_id_t dev_id, const char *pkt, size_t size,
-                             void *cb_cookie);
+typedef void (*PIPacketInCb)(pi_dev_id_t dev_id, const char *pkt, size_t size, void *cb_cookie);
 //! Register a callback for packet-in events, for a given device.
-pi_status_t pi_packetin_register_cb(pi_dev_id_t dev_id, PIPacketInCb cb,
-                                    void *cb_cookie);
+pi_status_t pi_packetin_register_cb(pi_dev_id_t dev_id, PIPacketInCb cb, void *cb_cookie);
 //! Register a default callback for packet-in, which will be used if no specific
 //! callback was specified for the device which issued the packet-in event.
 pi_status_t pi_packetin_register_default_cb(PIPacketInCb cb, void *cb_cookie);
@@ -120,22 +116,19 @@ pi_status_t pi_packetin_deregister_default_cb();
 pi_status_t pi_packetout_send(pi_dev_id_t dev_id, const char *pkt, size_t size);
 
 //! Callback type for port status events.
-typedef void (*PIPortStatusCb)(pi_dev_id_t dev_id, pi_port_t port,
-                               pi_port_status_t status, void *cb_cookie);
+typedef void (*PIPortStatusCb)(pi_dev_id_t dev_id, pi_port_t port, pi_port_status_t status,
+                               void *cb_cookie);
 //! Register a callback for port status events, for a given device.
-pi_status_t pi_port_status_register_cb(pi_dev_id_t dev_id, PIPortStatusCb cb,
-                                       void *cb_cookie);
+pi_status_t pi_port_status_register_cb(pi_dev_id_t dev_id, PIPortStatusCb cb, void *cb_cookie);
 //! Register a default callback for port status events, which will be used if no
 //! specific callback was specified for the device which issued the event.
-pi_status_t pi_port_status_register_default_cb(PIPortStatusCb cb,
-                                               void *cb_cookie);
+pi_status_t pi_port_status_register_default_cb(PIPortStatusCb cb, void *cb_cookie);
 //! De-register a port status event callback for a given device
 pi_status_t pi_port_status_deregister_cb(pi_dev_id_t dev_id);
 //! De-register default callback.
 pi_status_t pi_port_status_deregister_default_cb();
 
-pi_status_t pi_port_status_get(pi_dev_id_t dev_id, pi_port_t port,
-                               pi_port_status_t *status);
+pi_status_t pi_port_status_get(pi_dev_id_t dev_id, pi_port_t port, pi_port_status_t *status);
 
 // TODO(antonin): move this to pi_tables?
 // When adding a table entry, the configuration for direct resources associated
@@ -150,14 +143,12 @@ typedef size_t (*PIDirectResEmitFn)(char *dst, const void *config);
 typedef size_t (*PIDirectResRetrieveFn)(const char *src, void *config);
 // size_of is the size of memory blob required by retrieve function, alignment
 // is guaranteed to be maximum for the architecture (e.g. 16 bytes for x86_64)
-pi_status_t pi_direct_res_register(pi_res_type_id_t res_type,
-                                   PIDirectResMsgSizeFn msg_size_fn,
+pi_status_t pi_direct_res_register(pi_res_type_id_t res_type, PIDirectResMsgSizeFn msg_size_fn,
                                    PIDirectResEmitFn emit_fn, size_t size_of,
                                    PIDirectResRetrieveFn retrieve_fn);
 
 // set ptr to NULL if not interested
-pi_status_t pi_direct_res_get_fns(pi_res_type_id_t res_type,
-                                  PIDirectResMsgSizeFn *msg_size_fn,
+pi_status_t pi_direct_res_get_fns(pi_res_type_id_t res_type, PIDirectResMsgSizeFn *msg_size_fn,
                                   PIDirectResEmitFn *emit_fn, size_t *size_of,
                                   PIDirectResRetrieveFn *retrieve_fn);
 

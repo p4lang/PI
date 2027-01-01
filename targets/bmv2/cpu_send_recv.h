@@ -20,7 +20,6 @@
  */
 
 #include <PI/pi.h>
-
 #include <sys/select.h>
 
 #include <mutex>
@@ -34,33 +33,33 @@ namespace pibmv2 {
 
 class CpuSendRecv {
  public:
-  CpuSendRecv();
+    CpuSendRecv();
 
-  ~CpuSendRecv();
+    ~CpuSendRecv();
 
-  void start();
-  int add_device(const std::string &cpu_iface, pi_dev_id_t dev_id);
-  int remove_device(pi_dev_id_t dev_id);
+    void start();
+    int add_device(const std::string &cpu_iface, pi_dev_id_t dev_id);
+    int remove_device(pi_dev_id_t dev_id);
 
-  int send_pkt(pi_dev_id_t dev_id, const char *pkt, size_t size);
+    int send_pkt(pi_dev_id_t dev_id, const char *pkt, size_t size);
 
  private:
-  struct OneDevice {
-    std::string cpu_iface;
-    pi_dev_id_t dev_id;
-    pcap_t *pcap;
-    int fd;
-  };
+    struct OneDevice {
+        std::string cpu_iface;
+        pi_dev_id_t dev_id;
+        pcap_t *pcap;
+        int fd;
+    };
 
-  void recv_loop();
-  void recv_one(const OneDevice &device);
+    void recv_loop();
+    void recv_one(const OneDevice &device);
 
-  fd_set fds;
-  int max_fd{0};
-  std::vector<OneDevice> devices{};
-  std::thread recv_thread{};
-  bool stop_recv_thread{false};
-  mutable std::mutex mutex{};
+    fd_set fds;
+    int max_fd{0};
+    std::vector<OneDevice> devices{};
+    std::thread recv_thread{};
+    bool stop_recv_thread{false};
+    mutable std::mutex mutex{};
 };
 
 }  // namespace pibmv2

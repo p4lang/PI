@@ -23,8 +23,8 @@
 #ifndef SRC_ACTION_HELPERS_H_
 #define SRC_ACTION_HELPERS_H_
 
-#include <PI/pi.h>
 #include <PI/frontends/cpp/tables.h>
+#include <PI/pi.h>
 
 #include "google/rpc/status.pb.h"
 #include "p4/v1/p4runtime.pb.h"
@@ -37,8 +37,7 @@ namespace proto {
 
 using Status = ::google::rpc::Status;
 
-Status construct_action_data(const pi_p4info_t *p4info,
-                             const p4::v1::Action &action,
+Status construct_action_data(const pi_p4info_t *p4info, const p4::v1::Action &action,
                              pi::ActionData *action_data);
 
 }  // namespace proto

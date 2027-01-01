@@ -30,30 +30,24 @@ extern "C" {
 
 void pi_p4info_table_init(pi_p4info_t *p4info, size_t num_tables);
 
-void pi_p4info_table_add(pi_p4info_t *p4info, pi_p4_id_t table_id,
-                         const char *name, size_t num_match_fields,
-                         size_t num_actions, size_t max_size, bool is_const,
-                         bool supports_idle_timeout);
+void pi_p4info_table_add(pi_p4info_t *p4info, pi_p4_id_t table_id, const char *name,
+                         size_t num_match_fields, size_t num_actions, size_t max_size,
+                         bool is_const, bool supports_idle_timeout);
 
-void pi_p4info_table_add_match_field(pi_p4info_t *p4info, pi_p4_id_t table_id,
-                                     pi_p4_id_t field_id, const char *name,
-                                     pi_p4info_match_type_t match_type,
+void pi_p4info_table_add_match_field(pi_p4info_t *p4info, pi_p4_id_t table_id, pi_p4_id_t field_id,
+                                     const char *name, pi_p4info_match_type_t match_type,
                                      size_t bitwidth);
 
-void pi_p4info_table_add_action(pi_p4info_t *p4info, pi_p4_id_t table_id,
-                                pi_p4_id_t action_id,
+void pi_p4info_table_add_action(pi_p4info_t *p4info, pi_p4_id_t table_id, pi_p4_id_t action_id,
                                 pi_p4info_action_scope_t action_scope);
 
-void pi_p4info_table_set_implementation(pi_p4info_t *p4info,
-                                        pi_p4_id_t table_id,
+void pi_p4info_table_set_implementation(pi_p4info_t *p4info, pi_p4_id_t table_id,
                                         pi_p4_id_t implementation);
 
-void pi_p4info_table_set_const_default_action(pi_p4info_t *p4info,
-                                              pi_p4_id_t table_id,
+void pi_p4info_table_set_const_default_action(pi_p4info_t *p4info, pi_p4_id_t table_id,
                                               pi_p4_id_t default_action_id);
 
-void pi_p4info_table_add_direct_resource(pi_p4info_t *p4info,
-                                         pi_p4_id_t table_id,
+void pi_p4info_table_add_direct_resource(pi_p4info_t *p4info, pi_p4_id_t table_id,
                                          pi_p4_id_t direct_res_id);
 
 #ifdef __cplusplus

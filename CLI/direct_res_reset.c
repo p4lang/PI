@@ -27,10 +27,10 @@ char direct_res_reset_hs[] =
     "direct_res_reset";
 
 pi_cli_status_t do_direct_res_reset(char *subcmd) {
-  // better way of doing this?
-  if (subcmd && *subcmd != '\0') return PI_CLI_STATUS_TOO_MANY_ARGS;
+    // better way of doing this?
+    if (subcmd && *subcmd != '\0') return PI_CLI_STATUS_TOO_MANY_ARGS;
 
-  reset_direct_resource_configs();
+    reset_direct_resource_configs();
 
-  return PI_CLI_STATUS_SUCCESS;
+    return PI_CLI_STATUS_SUCCESS;
 }

@@ -19,17 +19,16 @@
  *
  */
 
-#include "error_codes.h"
-#include "p4_config_repo.h"
-#include "utils.h"
-
-#include <PI/pi.h>
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include <PI/pi.h>
 #include <readline/readline.h>
+
+#include "error_codes.h"
+#include "p4_config_repo.h"
+#include "utils.h"
 
 extern pi_p4info_t *p4info;
 
@@ -41,35 +40,33 @@ char add_p4_hs[] =
     "add_p4 <path_to_config> [bmv2|native]*";
 
 pi_cli_status_t do_add_p4(char *subcmd) {
-  const char *args[1];
-  size_t num_args = sizeof(args) / sizeof(char *);
-  if (parse_fixed_args(subcmd, args, num_args) < num_args)
-    return PI_CLI_STATUS_TOO_FEW_ARGS;
-  const char *config_path = args[0];
+    const char *args[1];
+    size_t num_args = sizeof(args) / sizeof(char *);
+    if (parse_fixed_args(subcmd, args, num_args) < num_args) return PI_CLI_STATUS_TOO_FEW_ARGS;
+    const char *config_path = args[0];
 
-  char *config_type_str = strtok(NULL, " ");
-  pi_config_type_t config_type = PI_CONFIG_TYPE_BMV2_JSON;
-  if (config_type_str) {
-    if (!strncmp(config_type_str, "bmv2", sizeof "bmv2")) {
-      config_type = PI_CONFIG_TYPE_BMV2_JSON;
-    } else if (!strncmp(config_type_str, "native", sizeof "native")) {
-      config_type = PI_CONFIG_TYPE_NATIVE_JSON;
-    } else {
-      fprintf(stderr, "Invalid config type, must be one of bmv2 | native.\n");
-      return PI_CLI_STATUS_INVALID_P4_CONFIG_TYPE;
+    char *config_type_str = strtok(NULL, " ");
+    pi_config_type_t config_type = PI_CONFIG_TYPE_BMV2_JSON;
+    if (config_type_str) {
+        if (!strncmp(config_type_str, "bmv2", sizeof "bmv2")) {
+            config_type = PI_CONFIG_TYPE_BMV2_JSON;
+        } else if (!strncmp(config_type_str, "native", sizeof "native")) {
+            config_type = PI_CONFIG_TYPE_NATIVE_JSON;
+        } else {
+            fprintf(stderr, "Invalid config type, must be one of bmv2 | native.\n");
+            return PI_CLI_STATUS_INVALID_P4_CONFIG_TYPE;
+        }
     }
-  }
 
-  pi_p4info_t *new_p4info;
-  pi_status_t pirc =
-      pi_add_config_from_file(config_path, config_type, &new_p4info);
-  if (pirc != PI_STATUS_SUCCESS) {
-    fprintf(stderr, "Error while loading config\n");
-    return PI_CLI_STATUS_INVALID_P4_CONFIG;
-  }
+    pi_p4info_t *new_p4info;
+    pi_status_t pirc = pi_add_config_from_file(config_path, config_type, &new_p4info);
+    if (pirc != PI_STATUS_SUCCESS) {
+        fprintf(stderr, "Error while loading config\n");
+        return PI_CLI_STATUS_INVALID_P4_CONFIG;
+    }
 
-  p4_config_id_t p4_config_id = p4_config_add(new_p4info);
-  printf("P4 config added with id %d\n", p4_config_id);
+    p4_config_id_t p4_config_id = p4_config_add(new_p4info);
+    printf("P4 config added with id %d\n", p4_config_id);
 
-  return PI_CLI_STATUS_SUCCESS;
+    return PI_CLI_STATUS_SUCCESS;
 }

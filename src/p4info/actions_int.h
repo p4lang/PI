@@ -23,7 +23,6 @@
 #define PI_SRC_P4INFO_ACTIONS_INT_H_
 
 #include "PI/p4info/actions.h"
-
 #include "p4info_common.h"
 
 #ifdef __cplusplus
@@ -32,12 +31,11 @@ extern "C" {
 
 void pi_p4info_action_init(pi_p4info_t *p4info, size_t num_actions);
 
-void pi_p4info_action_add(pi_p4info_t *p4info, pi_p4_id_t action_id,
-                          const char *name, size_t num_params);
+void pi_p4info_action_add(pi_p4info_t *p4info, pi_p4_id_t action_id, const char *name,
+                          size_t num_params);
 
-void pi_p4info_action_add_param(pi_p4info_t *p4info, pi_p4_id_t action_id,
-                                pi_p4_id_t param_id, const char *name,
-                                size_t bitwidth);
+void pi_p4info_action_add_param(pi_p4info_t *p4info, pi_p4_id_t action_id, pi_p4_id_t param_id,
+                                const char *name, size_t bitwidth);
 
 #ifdef __cplusplus
 }

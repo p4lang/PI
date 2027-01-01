@@ -32,22 +32,18 @@ namespace testing {
 
 class TestServer {
  public:
-  TestServer() {
-    PIGrpcServerRunAddr(bind_any_addr);
-    server_port = PIGrpcServerGetPort();
-  }
+    TestServer() {
+        PIGrpcServerRunAddr(bind_any_addr);
+        server_port = PIGrpcServerGetPort();
+    }
 
-  ~TestServer() {
-    PIGrpcServerShutdown();
-  }
+    ~TestServer() { PIGrpcServerShutdown(); }
 
-  std::string bind_addr() const {
-    return std::string("0.0.0.0:") + std::to_string(server_port);
-  }
+    std::string bind_addr() const { return std::string("0.0.0.0:") + std::to_string(server_port); }
 
  private:
-  static constexpr char bind_any_addr[] = "[::]:0";
-  int server_port;
+    static constexpr char bind_any_addr[] = "[::]:0";
+    int server_port;
 };
 
 }  // namespace testing

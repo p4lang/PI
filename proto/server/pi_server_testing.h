@@ -40,8 +40,7 @@ namespace server {
 
 namespace testing {
 
-void send_packet_in(::pi::fe::proto::DeviceMgr::device_id_t device_id,
-                    p4::v1::PacketIn *packet);
+void send_packet_in(::pi::fe::proto::DeviceMgr::device_id_t device_id, p4::v1::PacketIn *packet);
 
 size_t max_connections();
 

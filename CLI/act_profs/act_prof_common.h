@@ -22,9 +22,8 @@
 #ifndef PI_CLI_TABLE_INDIRECT_TABLE_INDIRECT_COMMON_H_
 #define PI_CLI_TABLE_INDIRECT_TABLE_INDIRECT_COMMON_H_
 
-#include "error_codes.h"
-
 #include "PI/pi.h"
+#include "error_codes.h"
 
 extern const pi_p4info_t *p4info_curr;
 extern pi_dev_tgt_t dev_tgt;

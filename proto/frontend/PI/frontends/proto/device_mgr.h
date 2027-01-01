@@ -36,7 +36,7 @@
 #if defined(__clang__)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wc++14-extensions"
-#endif  // clang
+#endif                                 // clang
 #define _PI_DEPRECATED [[deprecated]]  // NOLINT(whitespace/braces)
 #else
 #define _PI_DEPRECATED
@@ -54,57 +54,51 @@ class DeviceMgrImp;
 // the gRPC server will instantiate one DeviceMgr object per device
 class DeviceMgr {
  public:
-  using device_id_t = uint64_t;
-  using Status = ::google::rpc::Status;
-  using StreamMessageResponseCb = std::function<void(
-      device_id_t, p4::v1::StreamMessageResponse *msg, void *cookie)>;
+    using device_id_t = uint64_t;
+    using Status = ::google::rpc::Status;
+    using StreamMessageResponseCb =
+        std::function<void(device_id_t, p4::v1::StreamMessageResponse *msg, void *cookie)>;
 
-  explicit DeviceMgr(device_id_t device_id);
+    explicit DeviceMgr(device_id_t device_id);
 
-  ~DeviceMgr();
+    ~DeviceMgr();
 
-  // New pipeline_config_set and pipeline_config_get methods to replace init,
-  // update_start and update_end
-  Status pipeline_config_set(
-      p4::v1::SetForwardingPipelineConfigRequest::Action action,
-      const p4::v1::ForwardingPipelineConfig &config);
+    // New pipeline_config_set and pipeline_config_get methods to replace init,
+    // update_start and update_end
+    Status pipeline_config_set(p4::v1::SetForwardingPipelineConfigRequest::Action action,
+                               const p4::v1::ForwardingPipelineConfig &config);
 
-  Status pipeline_config_get(
-      p4::v1::GetForwardingPipelineConfigRequest::ResponseType response_type,
-      p4::v1::ForwardingPipelineConfig *config);
+    Status pipeline_config_get(
+        p4::v1::GetForwardingPipelineConfigRequest::ResponseType response_type,
+        p4::v1::ForwardingPipelineConfig *config);
 
-  Status write(const p4::v1::WriteRequest &request);
+    Status write(const p4::v1::WriteRequest &request);
 
-  Status read(const p4::v1::ReadRequest &request,
-              p4::v1::ReadResponse *response) const;
-  Status read_one(const p4::v1::Entity &entity,
-                  p4::v1::ReadResponse *response) const;
+    Status read(const p4::v1::ReadRequest &request, p4::v1::ReadResponse *response) const;
+    Status read_one(const p4::v1::Entity &entity, p4::v1::ReadResponse *response) const;
 
-  Status stream_message_request_handle(
-      const p4::v1::StreamMessageRequest &request);
+    Status stream_message_request_handle(const p4::v1::StreamMessageRequest &request);
 
-  void stream_message_response_register_cb(StreamMessageResponseCb cb,
-                                           void *cookie);
+    void stream_message_response_register_cb(StreamMessageResponseCb cb, void *cookie);
 
-  Status server_config_set(const p4::server::v1::Config &config);
+    Status server_config_set(const p4::server::v1::Config &config);
 
-  Status server_config_get(p4::server::v1::Config *config);
+    Status server_config_get(p4::server::v1::Config *config);
 
-  _PI_DEPRECATED
-  static void init(size_t max_devices);
+    _PI_DEPRECATED
+    static void init(size_t max_devices);
 
-  static Status init();
+    static Status init();
 
-  static Status init(const p4::server::v1::Config &config);
+    static Status init(const p4::server::v1::Config &config);
 
-  static Status init(const std::string &config_text,
-                     const std::string &version = "v1");
+    static Status init(const std::string &config_text, const std::string &version = "v1");
 
-  static void destroy();
+    static void destroy();
 
  private:
-  // PIMPL design
-  std::unique_ptr<DeviceMgrImp> pimp;
+    // PIMPL design
+    std::unique_ptr<DeviceMgrImp> pimp;
 };
 
 }  // namespace proto

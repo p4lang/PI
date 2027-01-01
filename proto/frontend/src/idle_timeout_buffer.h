@@ -30,10 +30,9 @@
 #include <memory>
 #include <thread>
 
+#include "common.h"
 #include "google/rpc/status.pb.h"
 #include "p4/v1/p4runtime.pb.h"
-
-#include "common.h"
 
 namespace pi {
 
@@ -41,56 +40,53 @@ namespace fe {
 
 namespace proto {
 
-template <typename Clock> class TaskQueue;
+template <typename Clock>
+class TaskQueue;
 using IdleTimeoutTaskQueue = TaskQueue<std::chrono::steady_clock>;
 
 class IdleTimeoutBuffer {
  public:
-  using device_id_t = DeviceMgr::device_id_t;
-  using StreamMessageResponseCb = DeviceMgr::StreamMessageResponseCb;
+    using device_id_t = DeviceMgr::device_id_t;
+    using StreamMessageResponseCb = DeviceMgr::StreamMessageResponseCb;
 
-  static constexpr int64_t kDefaultMaxBufferingNs = 100 * 1000 * 1000;  // 100ms
+    static constexpr int64_t kDefaultMaxBufferingNs = 100 * 1000 * 1000;  // 100ms
 
-  IdleTimeoutBuffer(device_id_t device_id,
-                    int64_t max_buffering_ns = kDefaultMaxBufferingNs);
+    IdleTimeoutBuffer(device_id_t device_id, int64_t max_buffering_ns = kDefaultMaxBufferingNs);
 
-  ~IdleTimeoutBuffer();
+    ~IdleTimeoutBuffer();
 
-  Status p4_change(const pi_p4info_t *p4info);
+    Status p4_change(const pi_p4info_t *p4info);
 
-  Status insert_entry(const pi::MatchKey &mk,
-                      const ::p4::v1::TableEntry &entry);
-  Status modify_entry(const pi::MatchKey &mk,
-                      const ::p4::v1::TableEntry &entry);
-  Status delete_entry(const pi::MatchKey &mk);
+    Status insert_entry(const pi::MatchKey &mk, const ::p4::v1::TableEntry &entry);
+    Status modify_entry(const pi::MatchKey &mk, const ::p4::v1::TableEntry &entry);
+    Status delete_entry(const pi::MatchKey &mk);
 
-  void stream_message_response_register_cb(StreamMessageResponseCb cb,
-                                           void *cookie);
+    void stream_message_response_register_cb(StreamMessageResponseCb cb, void *cookie);
 
-  void handle_notification(common::p4_id_t table_id, pi::MatchKey match_key);
+    void handle_notification(common::p4_id_t table_id, pi::MatchKey match_key);
 
-  IdleTimeoutBuffer(const IdleTimeoutBuffer &) = delete;
-  IdleTimeoutBuffer &operator=(const IdleTimeoutBuffer &) = delete;
-  IdleTimeoutBuffer(IdleTimeoutBuffer &&) = delete;
-  IdleTimeoutBuffer &operator=(IdleTimeoutBuffer &&) = delete;
+    IdleTimeoutBuffer(const IdleTimeoutBuffer &) = delete;
+    IdleTimeoutBuffer &operator=(const IdleTimeoutBuffer &) = delete;
+    IdleTimeoutBuffer(IdleTimeoutBuffer &&) = delete;
+    IdleTimeoutBuffer &operator=(IdleTimeoutBuffer &&) = delete;
 
  private:
-  class TaskSendNotifications;
-  class TableInfoStore;
+    class TaskSendNotifications;
+    class TableInfoStore;
 
-  device_id_t device_id;
-  const pi_p4info_t *p4info{nullptr};
-  std::unique_ptr<TableInfoStore> table_info_store;
-  int64_t max_buffering_ns;
-  std::unique_ptr<IdleTimeoutTaskQueue> task_queue;
-  StreamMessageResponseCb cb{};
-  void *cookie{nullptr};
-  std::thread task_queue_thread;
-  p4::v1::IdleTimeoutNotification notifications;
-  std::atomic<size_t> drop_count{0};
+    device_id_t device_id;
+    const pi_p4info_t *p4info{nullptr};
+    std::unique_ptr<TableInfoStore> table_info_store;
+    int64_t max_buffering_ns;
+    std::unique_ptr<IdleTimeoutTaskQueue> task_queue;
+    StreamMessageResponseCb cb{};
+    void *cookie{nullptr};
+    std::thread task_queue_thread;
+    p4::v1::IdleTimeoutNotification notifications;
+    std::atomic<size_t> drop_count{0};
 
-  // start dropping notifications if queue grows too large
-  static constexpr size_t max_queue_size = 1000;
+    // start dropping notifications if queue grows too large
+    static constexpr size_t max_queue_size = 1000;
 };
 
 }  // namespace proto

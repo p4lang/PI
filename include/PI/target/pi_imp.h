@@ -33,10 +33,8 @@ pi_status_t _pi_init(int *abi_version, void *extra);
 pi_status_t _pi_assign_device(pi_dev_id_t dev_id, const pi_p4info_t *p4info,
                               pi_assign_extra_t *extra);
 
-pi_status_t _pi_update_device_start(pi_dev_id_t dev_id,
-                                    const pi_p4info_t *p4info,
-                                    const char *device_data,
-                                    size_t device_data_size);
+pi_status_t _pi_update_device_start(pi_dev_id_t dev_id, const pi_p4info_t *p4info,
+                                    const char *device_data, size_t device_data_size);
 
 pi_status_t _pi_update_device_end(pi_dev_id_t dev_id);
 
@@ -52,14 +50,11 @@ pi_status_t _pi_batch_end(pi_session_handle_t session_handle, bool hw_sync);
 
 pi_status_t _pi_destroy();
 
-pi_status_t _pi_packetout_send(pi_dev_id_t dev_id, const char *pkt,
-                               size_t size);
+pi_status_t _pi_packetout_send(pi_dev_id_t dev_id, const char *pkt, size_t size);
 
-pi_status_t _pi_port_status_get(pi_dev_id_t dev_id, pi_port_t port,
-                                pi_port_status_t *status);
+pi_status_t _pi_port_status_get(pi_dev_id_t dev_id, pi_port_t port, pi_port_status_t *status);
 
-pi_status_t pi_packetin_receive(pi_dev_id_t dev_id, const char *pkt,
-                                size_t size);
+pi_status_t pi_packetin_receive(pi_dev_id_t dev_id, const char *pkt, size_t size);
 
 pi_status_t pi_port_status_event_notify(pi_dev_id_t dev_id, pi_port_t port,
                                         pi_port_status_t status);

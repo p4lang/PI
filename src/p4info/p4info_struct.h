@@ -23,10 +23,9 @@
 #ifndef PI_SRC_P4INFO_P4INFO_STRUCT_H_
 #define PI_SRC_P4INFO_P4INFO_STRUCT_H_
 
-#include <PI/int/pi_int.h>
-#include "vector.h"
-
 #include <stddef.h>
+
+#include <PI/int/pi_int.h>
 
 #include "p4info_common.h"
 #include "p4info_name_map.h"
@@ -40,8 +39,8 @@ typedef void (*P4InfoSerializeFn)(cJSON *root, const pi_p4info_t *p4info);
 typedef const char *(*P4InfoRetrieveNameFn)(const void *);
 
 struct p4info_common_s {
-  vector_t *annotations;
-  vector_t *aliases;
+    vector_t *annotations;
+    vector_t *aliases;
 };
 
 typedef struct p4info_id_hash_s p4info_id_hash_t;
@@ -49,44 +48,43 @@ typedef struct p4info_id_hash_s p4info_id_hash_t;
 typedef VectorCleanFn P4InfoFreeOneFn;
 
 typedef struct {
-  int is_init;
-  P4InfoRetrieveNameFn retrieve_name_fn;
-  P4InfoFreeOneFn free_fn;
-  P4InfoSerializeFn serialize_fn;
-  // the objects live in the vector, the map is just a way to access them by id
-  // without iterating through the vector
-  p4info_id_hash_t *id_map;
-  vector_t *vec;
-  p4info_name_map_t name_map;
+    int is_init;
+    P4InfoRetrieveNameFn retrieve_name_fn;
+    P4InfoFreeOneFn free_fn;
+    P4InfoSerializeFn serialize_fn;
+    // the objects live in the vector, the map is just a way to access them by id
+    // without iterating through the vector
+    p4info_id_hash_t *id_map;
+    vector_t *vec;
+    p4info_name_map_t name_map;
 } pi_p4info_res_t;
 
 struct pi_p4info_s {
-  pi_p4info_res_t resources[PI_RES_TYPE_MAX];
+    pi_p4info_res_t resources[PI_RES_TYPE_MAX];
 
-  // for convenience, maybe remove later
-  pi_p4info_res_t *actions;
-  pi_p4info_res_t *tables;
-  pi_p4info_res_t *act_profs;
-  pi_p4info_res_t *counters;
-  pi_p4info_res_t *direct_counters;
-  pi_p4info_res_t *meters;
-  pi_p4info_res_t *direct_meters;
-  pi_p4info_res_t *registers;
-  pi_p4info_res_t *digests;
+    // for convenience, maybe remove later
+    pi_p4info_res_t *actions;
+    pi_p4info_res_t *tables;
+    pi_p4info_res_t *act_profs;
+    pi_p4info_res_t *counters;
+    pi_p4info_res_t *direct_counters;
+    pi_p4info_res_t *meters;
+    pi_p4info_res_t *direct_meters;
+    pi_p4info_res_t *registers;
+    pi_p4info_res_t *digests;
 };
 
-static inline size_t num_res(const pi_p4info_t *p4info,
-                             pi_res_type_id_t res_type) {
-  const pi_p4info_res_t *res = &p4info->resources[res_type];
-  if (!res->is_init) return 0;
-  return vector_size(res->vec);
+static inline size_t num_res(const pi_p4info_t *p4info, pi_res_type_id_t res_type) {
+    const pi_p4info_res_t *res = &p4info->resources[res_type];
+    if (!res->is_init) return 0;
+    return vector_size(res->vec);
 }
 
 void *p4info_get_at(const pi_p4info_t *p4info, pi_p4_id_t id);
 
-void p4info_init_res(pi_p4info_t *p4info, pi_res_type_id_t res_type, size_t num,
-                     size_t e_size, P4InfoRetrieveNameFn retrieve_name_fn,
-                     P4InfoFreeOneFn free_fn, P4InfoSerializeFn serialize_fn);
+void p4info_init_res(pi_p4info_t *p4info, pi_res_type_id_t res_type, size_t num, size_t e_size,
+                     P4InfoRetrieveNameFn retrieve_name_fn, P4InfoFreeOneFn free_fn,
+                     P4InfoSerializeFn serialize_fn);
 
 void p4info_struct_destroy(pi_p4info_t *p4info);
 

@@ -36,49 +36,53 @@ namespace server {
 
 class gNMIServiceImpl : public gnmi::gNMI::Service {
  private:
-  Status Capabilities(ServerContext *context,
-                      const gnmi::CapabilityRequest *request,
-                      gnmi::CapabilityResponse *response) override {
-    (void) context; (void) request; (void) response;
-    SIMPLELOG << "gNMI Capabilities\n";
-    SIMPLELOG << request->DebugString();
-    return Status(StatusCode::UNIMPLEMENTED, "not implemented");
-  }
-
-  Status Get(ServerContext *context, const gnmi::GetRequest *request,
-             gnmi::GetResponse *response) override {
-    (void) context; (void) request; (void) response;
-    SIMPLELOG << "gNMI Get\n";
-    SIMPLELOG << request->DebugString();
-    return Status(StatusCode::UNIMPLEMENTED, "not implemented");
-  }
-
-  Status Set(ServerContext *context, const gnmi::SetRequest *request,
-             gnmi::SetResponse *response) override {
-    (void) context; (void) request; (void) response;
-    SIMPLELOG << "gNMI Set\n";
-    SIMPLELOG << request->DebugString();
-    return Status(StatusCode::UNIMPLEMENTED, "not implemented");
-  }
-
-  Status Subscribe(
-      ServerContext *context,
-      ServerReaderWriter<gnmi::SubscribeResponse,
-                         gnmi::SubscribeRequest> *stream) override {
-    (void) context;
-    SIMPLELOG << "gNMI Subscribe\n";
-    gnmi::SubscribeRequest request;
-    // keeping the channel open, but not doing anything
-    // if we receive a Write, we will return an error status
-    while (stream->Read(&request)) {
-      return Status(StatusCode::UNIMPLEMENTED, "not implemented yet");
+    Status Capabilities(ServerContext *context, const gnmi::CapabilityRequest *request,
+                        gnmi::CapabilityResponse *response) override {
+        (void)context;
+        (void)request;
+        (void)response;
+        SIMPLELOG << "gNMI Capabilities\n";
+        SIMPLELOG << request->DebugString();
+        return Status(StatusCode::UNIMPLEMENTED, "not implemented");
     }
-    return Status::OK;
-  }
+
+    Status Get(ServerContext *context, const gnmi::GetRequest *request,
+               gnmi::GetResponse *response) override {
+        (void)context;
+        (void)request;
+        (void)response;
+        SIMPLELOG << "gNMI Get\n";
+        SIMPLELOG << request->DebugString();
+        return Status(StatusCode::UNIMPLEMENTED, "not implemented");
+    }
+
+    Status Set(ServerContext *context, const gnmi::SetRequest *request,
+               gnmi::SetResponse *response) override {
+        (void)context;
+        (void)request;
+        (void)response;
+        SIMPLELOG << "gNMI Set\n";
+        SIMPLELOG << request->DebugString();
+        return Status(StatusCode::UNIMPLEMENTED, "not implemented");
+    }
+
+    Status Subscribe(
+        ServerContext *context,
+        ServerReaderWriter<gnmi::SubscribeResponse, gnmi::SubscribeRequest> *stream) override {
+        (void)context;
+        SIMPLELOG << "gNMI Subscribe\n";
+        gnmi::SubscribeRequest request;
+        // keeping the channel open, but not doing anything
+        // if we receive a Write, we will return an error status
+        while (stream->Read(&request)) {
+            return Status(StatusCode::UNIMPLEMENTED, "not implemented yet");
+        }
+        return Status::OK;
+    }
 };
 
 std::unique_ptr<gnmi::gNMI::Service> make_gnmi_service_dummy() {
-  return std::unique_ptr<gnmi::gNMI::Service>(new gNMIServiceImpl());
+    return std::unique_ptr<gnmi::gNMI::Service>(new gNMIServiceImpl());
 }
 
 }  // namespace server

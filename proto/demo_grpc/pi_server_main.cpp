@@ -21,64 +21,67 @@
 
 #include <PI/frontends/proto/device_mgr.h>
 #include <PI/frontends/proto/logging.h>
-
 #include <PI/proto/pi_server.h>
 
-#include <iostream>
-
 #include <csignal>
+#include <iostream>
 
 using pi::fe::proto::DeviceMgr;
 
-int main(int argc, char** argv) {
-  const char *server_address = "0.0.0.0:9559";
-  if (argc > 2) {
-    std::cerr << "Two many arguments.\n";
-    std::cerr << "Usage: " << argv[0]
-              << " [address (default " << server_address << ")].\n";
-    return 1;
-  } else if (argc == 2) {
-    server_address = argv[1];
-  }
+int main(int argc, char **argv) {
+    const char *server_address = "0.0.0.0:9559";
+    if (argc > 2) {
+        std::cerr << "Two many arguments.\n";
+        std::cerr << "Usage: " << argv[0] << " [address (default " << server_address << ")].\n";
+        return 1;
+    } else if (argc == 2) {
+        server_address = argv[1];
+    }
 
-  PIGrpcServerInit();
+    PIGrpcServerInit();
 
-  auto handler = [](int s) {
-    std::cout << "Server shutting down\n";
-    PIGrpcServerForceShutdown(1);  // 1 second deadline
-  };
-
-  {
-    using pi::fe::proto::LogWriterIface;
-    using pi::fe::proto::LoggerConfig;
-    class P4RuntimeLogger : public LogWriterIface {
-      void write(Severity severity, const char *msg) override {
-        auto severity_map = [&severity]() -> const char * {
-          switch (severity) {
-            case Severity::TRACE : return "trace";
-            case Severity::DEBUG: return "debug";
-            case Severity::INFO: return "info";
-            case Severity::WARN: return "warn";
-            case Severity::ERROR: return "error";
-            case Severity::CRITICAL: return "critical";
-          }
-          return "unknown severity";
-        };
-        std::cout << "[P4Runtime] [" << severity_map() << "] " << msg << "\n";
-      }
+    auto handler = [](int s) {
+        std::cout << "Server shutting down\n";
+        PIGrpcServerForceShutdown(1);  // 1 second deadline
     };
-    LoggerConfig::set_writer(std::make_shared<P4RuntimeLogger>());
-  }
 
-  PIGrpcServerRunAddr(server_address);
+    {
+        using pi::fe::proto::LoggerConfig;
+        using pi::fe::proto::LogWriterIface;
+        class P4RuntimeLogger : public LogWriterIface {
+            void write(Severity severity, const char *msg) override {
+                auto severity_map = [&severity]() -> const char * {
+                    switch (severity) {
+                        case Severity::TRACE:
+                            return "trace";
+                        case Severity::DEBUG:
+                            return "debug";
+                        case Severity::INFO:
+                            return "info";
+                        case Severity::WARN:
+                            return "warn";
+                        case Severity::ERROR:
+                            return "error";
+                        case Severity::CRITICAL:
+                            return "critical";
+                    }
+                    return "unknown severity";
+                };
+                std::cout << "[P4Runtime] [" << severity_map() << "] " << msg << "\n";
+            }
+        };
+        LoggerConfig::set_writer(std::make_shared<P4RuntimeLogger>());
+    }
 
-  // TODO(antonin): use sigaction?
-  std::signal(SIGINT, handler);
-  std::signal(SIGTERM, handler);
-  std::signal(SIGQUIT, handler);
+    PIGrpcServerRunAddr(server_address);
 
-  PIGrpcServerWait();
-  PIGrpcServerCleanup();
+    // TODO(antonin): use sigaction?
+    std::signal(SIGINT, handler);
+    std::signal(SIGTERM, handler);
+    std::signal(SIGQUIT, handler);
 
-  return 0;
+    PIGrpcServerWait();
+    PIGrpcServerCleanup();
+
+    return 0;
 }

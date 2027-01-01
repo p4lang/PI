@@ -27,13 +27,13 @@
 typedef void (*GenericFnPtr)();
 
 typedef struct {
-  GenericFnPtr cb;
-  void *cookie;
+    GenericFnPtr cb;
+    void *cookie;
 } cb_data_t;
 
 typedef struct {
-  device_map_t device_cbs;
-  cb_data_t default_cb;
+    device_map_t device_cbs;
+    cb_data_t default_cb;
 } cb_mgr_t;
 
 void cb_mgr_init(cb_mgr_t *cb_mgr);
@@ -42,8 +42,7 @@ void cb_mgr_destroy(cb_mgr_t *cb_mgr);
 
 const cb_data_t *cb_mgr_get(cb_mgr_t *cb_mgr, pi_dev_id_t dev_id);
 
-void cb_mgr_add(cb_mgr_t *cb_mgr, pi_dev_id_t dev_id, GenericFnPtr cb,
-                void *cb_cookie);
+void cb_mgr_add(cb_mgr_t *cb_mgr, pi_dev_id_t dev_id, GenericFnPtr cb, void *cb_cookie);
 
 void cb_mgr_rm(cb_mgr_t *cb_mgr, pi_dev_id_t dev_id);
 

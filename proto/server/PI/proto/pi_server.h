@@ -30,29 +30,29 @@ extern "C" {
 
 // same as the ones defined by gRPC
 typedef enum {
-  PI_GRPC_SSL_DONT_REQUEST_CLIENT_CERTIFICATE = 0,  // default
-  PI_GRPC_SSL_REQUEST_CLIENT_CERTIFICATE_BUT_DONT_VERIFY,
-  PI_GRPC_SSL_REQUEST_CLIENT_CERTIFICATE_AND_VERIFY,
-  PI_GRPC_SSL_REQUEST_AND_REQUIRE_CLIENT_CERTIFICATE_BUT_DONT_VERIFY,
-  PI_GRPC_SSL_REQUEST_AND_REQUIRE_CLIENT_CERTIFICATE_AND_VERIFY,
+    PI_GRPC_SSL_DONT_REQUEST_CLIENT_CERTIFICATE = 0,  // default
+    PI_GRPC_SSL_REQUEST_CLIENT_CERTIFICATE_BUT_DONT_VERIFY,
+    PI_GRPC_SSL_REQUEST_CLIENT_CERTIFICATE_AND_VERIFY,
+    PI_GRPC_SSL_REQUEST_AND_REQUIRE_CLIENT_CERTIFICATE_BUT_DONT_VERIFY,
+    PI_GRPC_SSL_REQUEST_AND_REQUIRE_CLIENT_CERTIFICATE_AND_VERIFY,
 } PIGrpcServerSSLClientAuth_t;
 
 typedef struct {
-  const char *pem_root_certs;
-  const char *pem_private_key;
-  const char *pem_cert_chain;
-  PIGrpcServerSSLClientAuth_t client_auth;
+    const char *pem_root_certs;
+    const char *pem_private_key;
+    const char *pem_cert_chain;
+    PIGrpcServerSSLClientAuth_t client_auth;
 } PIGrpcServerSSLOptions_t;
 
 // Severity levels for DeviceMgr log messages, mirroring
 // pi::fe::proto::LogWriterIface::Severity.
 typedef enum {
-  PI_LOG_TRACE = 0,
-  PI_LOG_DEBUG,
-  PI_LOG_INFO,
-  PI_LOG_WARN,
-  PI_LOG_ERROR,
-  PI_LOG_CRITICAL,
+    PI_LOG_TRACE = 0,
+    PI_LOG_DEBUG,
+    PI_LOG_INFO,
+    PI_LOG_WARN,
+    PI_LOG_ERROR,
+    PI_LOG_CRITICAL,
 } PILogSeverity_t;
 
 // Callback invoked for each DeviceMgr log message at or above the
@@ -62,8 +62,7 @@ typedef enum {
 // the logger is replaced or reset with a NULL callback. The callback
 // may be invoked concurrently from multiple threads, so it must be
 // thread-safe, and it must not throw or longjmp out of the call.
-typedef void (*PILogCallback_t)(PILogSeverity_t severity, const char *msg,
-                                void *cookie);
+typedef void (*PILogCallback_t)(PILogSeverity_t severity, const char *msg, void *cookie);
 
 // Register a custom logger for DeviceMgr log messages. Passing NULL as
 // `callback` restores the default (no-op) logger; the configured
@@ -101,8 +100,7 @@ void PIGrpcServerRunAddr(const char *server_address);
 // PIGrpcServerCleanup
 void PIGrpcServerRunAddrGnmi(const char *server_address, void *gnmi_service);
 
-void PIGrpcServerRunV2(const char *server_address,
-                       void *gnmi_service,
+void PIGrpcServerRunV2(const char *server_address, void *gnmi_service,
                        PIGrpcServerSSLOptions_t *ssl_options);
 
 // Get port number bound to the server

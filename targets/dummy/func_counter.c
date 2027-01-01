@@ -25,13 +25,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 #include <uthash.h>
 
 typedef struct {
-  const char *name;
-  int counter;
-  UT_hash_handle hh;
+    const char *name;
+    int counter;
+    UT_hash_handle hh;
 } counter_t;
 
 static counter_t *func_counter;
@@ -40,40 +39,40 @@ void func_counter_init() { func_counter = NULL; }
 
 void func_counter_increment(const char *func_name) {
 #ifdef DEBUG
-  printf("%s\n", func_name);
+    printf("%s\n", func_name);
 #endif
-  counter_t *c;
-  HASH_FIND_STR(func_counter, func_name, c);
-  if (!c) {
-    c = malloc(sizeof(*c));
-    c->name = func_name;
-    c->counter = 0;
-    HASH_ADD_KEYPTR(hh, func_counter, c->name, strlen(c->name), c);
-  }
-  c->counter++;
+    counter_t *c;
+    HASH_FIND_STR(func_counter, func_name, c);
+    if (!c) {
+        c = malloc(sizeof(*c));
+        c->name = func_name;
+        c->counter = 0;
+        HASH_ADD_KEYPTR(hh, func_counter, c->name, strlen(c->name), c);
+    }
+    c->counter++;
 }
 
 int func_counter_get(const char *func_name) {
-  counter_t *c;
-  HASH_FIND_STR(func_counter, func_name, c);
-  return (c == NULL) ? -1 : c->counter;
+    counter_t *c;
+    HASH_FIND_STR(func_counter, func_name, c);
+    return (c == NULL) ? -1 : c->counter;
 }
 
 int func_counter_dump_to_file(const char *path) {
-  FILE *f = fopen(path, "w");
-  if (f == NULL) return 1;
-  counter_t *c;
-  for (c = func_counter; c != NULL; c = c->hh.next) {
-    fprintf(f, "%s : %d\n", c->name, c->counter);
-  }
-  fclose(f);
-  return 0;
+    FILE *f = fopen(path, "w");
+    if (f == NULL) return 1;
+    counter_t *c;
+    for (c = func_counter; c != NULL; c = c->hh.next) {
+        fprintf(f, "%s : %d\n", c->name, c->counter);
+    }
+    fclose(f);
+    return 0;
 }
 
 void func_counter_destroy() {
-  counter_t *c, *tmp;
-  HASH_ITER(hh, func_counter, c, tmp) {  // deletion-safe iteration
-    HASH_DEL(func_counter, c);
-    free(c);
-  }
+    counter_t *c, *tmp;
+    HASH_ITER(hh, func_counter, c, tmp) {  // deletion-safe iteration
+        HASH_DEL(func_counter, c);
+        free(c);
+    }
 }

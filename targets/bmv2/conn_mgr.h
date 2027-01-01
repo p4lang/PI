@@ -35,13 +35,13 @@ namespace pibmv2 {
 using dev_id_t = uint64_t;
 
 struct Client {
-  StandardClient *c;
-  std::unique_lock<std::mutex> _lock;
+    StandardClient *c;
+    std::unique_lock<std::mutex> _lock;
 };
 
 struct McClient {
-  SimplePreLAGClient *c;
-  std::unique_lock<std::mutex> _lock;
+    SimplePreLAGClient *c;
+    std::unique_lock<std::mutex> _lock;
 };
 
 struct conn_mgr_t;

@@ -31,10 +31,9 @@ extern "C" {
 // TODO(antonin): is this portable?
 #define _PI_NORETURN __attribute__((noreturn))
 
-_PI_NORETURN void _pi_assert(const char* expr, const char* file, int line);
+_PI_NORETURN void _pi_assert(const char *expr, const char *file, int line);
 
-#define _PI_ASSERT(expr) \
-  ((expr) ? (void)0 : _pi_assert(#expr, __FILE__, __LINE__))
+#define _PI_ASSERT(expr) ((expr) ? (void)0 : _pi_assert(#expr, __FILE__, __LINE__))
 
 #define _PI_UNREACHABLE(msg) _pi_assert(msg, __FILE__, __LINE__)
 

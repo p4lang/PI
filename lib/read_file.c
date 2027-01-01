@@ -18,32 +18,32 @@
 #include <stdlib.h>
 
 char *read_file(const char *path) {
-  char *source = NULL;
-  FILE *fp = fopen(path, "rb");
-  if (fp == NULL) return NULL;
+    char *source = NULL;
+    FILE *fp = fopen(path, "rb");
+    if (fp == NULL) return NULL;
 
-  if (fseek(fp, 0L, SEEK_END) != 0) goto cleanup;
+    if (fseek(fp, 0L, SEEK_END) != 0) goto cleanup;
 
-  long bufsize = ftell(fp);
-  if (bufsize < 0) goto cleanup;
+    long bufsize = ftell(fp);
+    if (bufsize < 0) goto cleanup;
 
-  source = malloc((size_t)bufsize + 1);
-  if (source == NULL) goto cleanup;
+    source = malloc((size_t)bufsize + 1);
+    if (source == NULL) goto cleanup;
 
-  if (fseek(fp, 0L, SEEK_SET) != 0) goto cleanup_error;
+    if (fseek(fp, 0L, SEEK_SET) != 0) goto cleanup_error;
 
-  size_t new_len = fread(source, sizeof(char), (size_t)bufsize, fp);
-  if (new_len != (size_t)bufsize && ferror(fp)) goto cleanup_error;
-  source[new_len] = '\0';
+    size_t new_len = fread(source, sizeof(char), (size_t)bufsize, fp);
+    if (new_len != (size_t)bufsize && ferror(fp)) goto cleanup_error;
+    source[new_len] = '\0';
 
-  fclose(fp);
-  return source;
+    fclose(fp);
+    return source;
 
 cleanup_error:
-  free(source);
-  source = NULL;
+    free(source);
+    source = NULL;
 
 cleanup:
-  fclose(fp);
-  return source;
+    fclose(fp);
+    return source;
 }

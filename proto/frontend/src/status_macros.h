@@ -12,7 +12,6 @@
 #define SRC_STATUS_MACROS_H_
 
 #include "google/rpc/status.pb.h"
-
 #include "statusor.h"
 
 namespace pi {
@@ -25,10 +24,12 @@ namespace proto {
 #define STATUS_MACROS_CONCAT_NAME_INNER(x, y) x##y
 #define STATUS_MACROS_CONCAT_NAME(x, y) STATUS_MACROS_CONCAT_NAME_INNER(x, y)
 
-#define ASSIGN_OR_RETURN_IMPL(statusor, lhs, rexpr)       \
-  auto statusor = (rexpr);                              \
-  if (!statusor.ok()) { return statusor.status(); }     \
-  lhs = statusor.ValueOrDie();
+#define ASSIGN_OR_RETURN_IMPL(statusor, lhs, rexpr) \
+    auto statusor = (rexpr);                        \
+    if (!statusor.ok()) {                           \
+        return statusor.status();                   \
+    }                                               \
+    lhs = statusor.ValueOrDie();
 
 // Executes an expression that returns a StatusOr, extracting its value into the
 // variable defined by lhs (or returning on error).
@@ -40,8 +41,7 @@ namespace proto {
 // WARNING: ASSIGN_OR_RETURN expands into multiple statements; it cannot be used
 //  in a single statement (e.g. as the body of an if statement without {})!
 #define ASSIGN_OR_RETURN(lhs, rexpr) \
-  ASSIGN_OR_RETURN_IMPL( \
-      STATUS_MACROS_CONCAT_NAME(_status_or_value, __COUNTER__), lhs, rexpr);
+    ASSIGN_OR_RETURN_IMPL(STATUS_MACROS_CONCAT_NAME(_status_or_value, __COUNTER__), lhs, rexpr);
 
 }  // namespace proto
 
