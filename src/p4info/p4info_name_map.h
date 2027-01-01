@@ -36,8 +36,7 @@ void p4info_name_map_init(p4info_name_map_t *map);
 // Returns 1 if value successfully inserted, 0 if key was already present,
 // or -1 on allocation failure. The map borrows `name`, which must remain valid
 // and unchanged until p4info_name_map_destroy() is called.
-int p4info_name_map_add(p4info_name_map_t *map, const char *name,
-                        pi_p4_id_t id);
+int p4info_name_map_add(p4info_name_map_t *map, const char *name, pi_p4_id_t id);
 
 pi_p4_id_t p4info_name_map_get(const p4info_name_map_t *map, const char *name);
 

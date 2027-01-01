@@ -169,15 +169,15 @@ static char char2digit(char c, int *err) {
 }
 
 static int hexstr_to_bytes(const char *param, char *bytes, size_t max_s) {
-  int err = 0;
-  size_t idx = 0;
-  size_t s = strlen(param);
-  if (s >= 2 && param[idx] == '0' && param[idx + 1] == 'x') idx += 2;
+    int err = 0;
+    size_t idx = 0;
+    size_t s = strlen(param);
+    if (s >= 2 && param[idx] == '0' && param[idx + 1] == 'x') idx += 2;
 
-  memset(bytes, 0, max_s);
-  // no digits at all (empty string or bare "0x" prefix) is not a valid number
-  if (s - idx == 0) return 1;
-  if (((s - idx) + 1) / 2 > max_s) return 1;
+    memset(bytes, 0, max_s);
+    // no digits at all (empty string or bare "0x" prefix) is not a valid number
+    if (s - idx == 0) return 1;
+    if (((s - idx) + 1) / 2 > max_s) return 1;
 
     bytes += max_s - (((s - idx) + 1) / 2);
 
@@ -199,25 +199,25 @@ static int hexstr_to_bytes(const char *param, char *bytes, size_t max_s) {
 }
 
 int param_to_bytes(const char *param, char *bytes, size_t bitwidth) {
-  size_t s = (bitwidth + 7) / 8;
-  if (bitwidth == 32 || bitwidth == 48 || bitwidth == 128) {
-    // Parse into a scratch copy because strtok_r mutates it in place; if
-    // address parsing fails, fall back to hexstr_to_bytes on the untouched
-    // original input.
-    char *param_copy = strdup(param);
-    if (param_copy == NULL) return 1;
-    int parsed = 1;
-    if (bitwidth == 32) {
-      parsed = try_to_parse_ipv4(param_copy, bytes);
-    } else if (bitwidth == 48) {
-      parsed = try_to_parse_macAddr(param_copy, bytes);
-    } else {
-      parsed = try_to_parse_ipv6(param_copy, bytes);
+    size_t s = (bitwidth + 7) / 8;
+    if (bitwidth == 32 || bitwidth == 48 || bitwidth == 128) {
+        // Parse into a scratch copy because strtok_r mutates it in place; if
+        // address parsing fails, fall back to hexstr_to_bytes on the untouched
+        // original input.
+        char *param_copy = strdup(param);
+        if (param_copy == NULL) return 1;
+        int parsed = 1;
+        if (bitwidth == 32) {
+            parsed = try_to_parse_ipv4(param_copy, bytes);
+        } else if (bitwidth == 48) {
+            parsed = try_to_parse_macAddr(param_copy, bytes);
+        } else {
+            parsed = try_to_parse_ipv6(param_copy, bytes);
+        }
+        free(param_copy);
+        if (!parsed) return 0;
     }
-    free(param_copy);
-    if (!parsed) return 0;
-  }
-  return hexstr_to_bytes(param, bytes, s);
+    return hexstr_to_bytes(param, bytes, s);
 }
 
 static char *complete_p4_res(const char *text, int len, int state, size_t num_res_types,

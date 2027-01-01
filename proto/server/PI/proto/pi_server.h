@@ -47,12 +47,12 @@ typedef struct {
 // Severity levels for DeviceMgr log messages, mirroring
 // pi::fe::proto::LogWriterIface::Severity.
 typedef enum {
-  PI_LOG_TRACE = 0,
-  PI_LOG_DEBUG,
-  PI_LOG_INFO,
-  PI_LOG_WARN,
-  PI_LOG_ERROR,
-  PI_LOG_CRITICAL,
+    PI_LOG_TRACE = 0,
+    PI_LOG_DEBUG,
+    PI_LOG_INFO,
+    PI_LOG_WARN,
+    PI_LOG_ERROR,
+    PI_LOG_CRITICAL,
 } PILogSeverity_t;
 
 // Callback invoked for each DeviceMgr log message at or above the
@@ -62,8 +62,7 @@ typedef enum {
 // the logger is replaced or reset with a NULL callback. The callback
 // may be invoked concurrently from multiple threads, so it must be
 // thread-safe, and it must not throw or longjmp out of the call.
-typedef void (*PILogCallback_t)(PILogSeverity_t severity, const char *msg,
-                                void *cookie);
+typedef void (*PILogCallback_t)(PILogSeverity_t severity, const char *msg, void *cookie);
 
 // Register a custom logger for DeviceMgr log messages. Passing NULL as
 // `callback` restores the default (no-op) logger; the configured

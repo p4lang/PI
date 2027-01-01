@@ -34,17 +34,16 @@ struct p4info_name_hash_s {
 
 void p4info_name_map_init(p4info_name_map_t *map) { map->hash = NULL; }
 
-int p4info_name_map_add(p4info_name_map_t *map, const char *name,
-                        pi_p4_id_t id) {
-  p4info_name_hash_t *hash;
-  HASH_FIND_STR(map->hash, name, hash);
-  if (hash) return 0;
-  hash = malloc(sizeof(*hash));
-  if (!hash) return -1;
-  hash->name = name;
-  hash->id = id;
-  HASH_ADD_KEYPTR(hh, map->hash, hash->name, strlen(hash->name), hash);
-  return 1;
+int p4info_name_map_add(p4info_name_map_t *map, const char *name, pi_p4_id_t id) {
+    p4info_name_hash_t *hash;
+    HASH_FIND_STR(map->hash, name, hash);
+    if (hash) return 0;
+    hash = malloc(sizeof(*hash));
+    if (!hash) return -1;
+    hash->name = name;
+    hash->id = id;
+    HASH_ADD_KEYPTR(hh, map->hash, hash->name, strlen(hash->name), hash);
+    return 1;
 }
 
 pi_p4_id_t p4info_name_map_get(const p4info_name_map_t *map, const char *name) {

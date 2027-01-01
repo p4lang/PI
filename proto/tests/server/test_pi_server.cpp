@@ -14,9 +14,11 @@
 // limitations under the License.
 
 #include <PI/proto/pi_server.h>
-#include "src/logger.h"
+
 #include <string>
 #include <vector>
+
+#include "src/logger.h"
 
 namespace pi {
 namespace proto {
@@ -51,54 +53,54 @@ TEST(TestPIGrpcServer, RandomPort) {
 }
 
 struct CapturedLog {
-  PILogSeverity_t severity;
-  std::string msg;
-  void *cookie;
+    PILogSeverity_t severity;
+    std::string msg;
+    void *cookie;
 };
 
 void CaptureLog(PILogSeverity_t severity, const char *msg, void *cookie) {
-  auto *logs = static_cast<std::vector<CapturedLog> *>(cookie);
-  logs->push_back({severity, msg, cookie});
+    auto *logs = static_cast<std::vector<CapturedLog> *>(cookie);
+    logs->push_back({severity, msg, cookie});
 }
 
 // Exercise the C logger callback through Logger::get() directly, without
 // starting a server: delivery, severity filtering, message and cookie,
 // and that resetting the logger stops delivery.
 TEST(TestPIGrpcServer, SetLogger) {
-  std::vector<CapturedLog> logs;
-  auto *logger = pi::fe::proto::Logger::get();
-  PIGrpcServerSetLogger(&CaptureLog, &logs);
+    std::vector<CapturedLog> logs;
+    auto *logger = pi::fe::proto::Logger::get();
+    PIGrpcServerSetLogger(&CaptureLog, &logs);
 
-  // Out-of-range severities are clamped as ints, before any enum
-  // conversion: -1 clamps to TRACE, so an INFO message is delivered.
-  PIGrpcServerSetLogMinSeverity(-1);
-  logger->info(std::string("hello"));
-  ASSERT_EQ(logs.size(), 1u);
-  EXPECT_EQ(logs[0].severity, PI_LOG_INFO);
-  EXPECT_EQ(logs[0].msg, "hello");
-  EXPECT_EQ(logs[0].cookie, static_cast<void *>(&logs));
+    // Out-of-range severities are clamped as ints, before any enum
+    // conversion: -1 clamps to TRACE, so an INFO message is delivered.
+    PIGrpcServerSetLogMinSeverity(-1);
+    logger->info(std::string("hello"));
+    ASSERT_EQ(logs.size(), 1u);
+    EXPECT_EQ(logs[0].severity, PI_LOG_INFO);
+    EXPECT_EQ(logs[0].msg, "hello");
+    EXPECT_EQ(logs[0].cookie, static_cast<void *>(&logs));
 
-  // Severity filtering: below WARN is dropped, WARN and above delivered.
-  PIGrpcServerSetLogMinSeverity(PI_LOG_WARN);
-  logger->info(std::string("dropped"));
-  logger->warn(std::string("kept"));
-  ASSERT_EQ(logs.size(), 2u);
-  EXPECT_EQ(logs[1].severity, PI_LOG_WARN);
-  EXPECT_EQ(logs[1].msg, "kept");
+    // Severity filtering: below WARN is dropped, WARN and above delivered.
+    PIGrpcServerSetLogMinSeverity(PI_LOG_WARN);
+    logger->info(std::string("dropped"));
+    logger->warn(std::string("kept"));
+    ASSERT_EQ(logs.size(), 2u);
+    EXPECT_EQ(logs[1].severity, PI_LOG_WARN);
+    EXPECT_EQ(logs[1].msg, "kept");
 
-  // 99 clamps to CRITICAL: WARN is now dropped, CRITICAL delivered.
-  PIGrpcServerSetLogMinSeverity(99);
-  logger->warn(std::string("dropped too"));
-  logger->critical(std::string("critical kept"));
-  ASSERT_EQ(logs.size(), 3u);
-  EXPECT_EQ(logs[2].severity, PI_LOG_CRITICAL);
-  EXPECT_EQ(logs[2].msg, "critical kept");
+    // 99 clamps to CRITICAL: WARN is now dropped, CRITICAL delivered.
+    PIGrpcServerSetLogMinSeverity(99);
+    logger->warn(std::string("dropped too"));
+    logger->critical(std::string("critical kept"));
+    ASSERT_EQ(logs.size(), 3u);
+    EXPECT_EQ(logs[2].severity, PI_LOG_CRITICAL);
+    EXPECT_EQ(logs[2].msg, "critical kept");
 
-  // Resetting the logger stops delivery to the callback.
-  PIGrpcServerSetLogger(nullptr, nullptr);
-  PIGrpcServerSetLogMinSeverity(PI_LOG_TRACE);
-  logger->error(std::string("not delivered"));
-  EXPECT_EQ(logs.size(), 3u);
+    // Resetting the logger stops delivery to the callback.
+    PIGrpcServerSetLogger(nullptr, nullptr);
+    PIGrpcServerSetLogMinSeverity(PI_LOG_TRACE);
+    logger->error(std::string("not delivered"));
+    EXPECT_EQ(logs.size(), 3u);
 }
 
 }  // namespace

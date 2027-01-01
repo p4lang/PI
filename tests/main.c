@@ -53,7 +53,7 @@ static void run() {
     test_rpc_target();
 #endif
 #ifdef TEST_PARAM_TO_BYTES
-  test_param_to_bytes();
+    test_param_to_bytes();
 #endif
 }
 

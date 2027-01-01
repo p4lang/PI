@@ -32,8 +32,8 @@
 
 #include "pi-bmv2-config.h"
 
-using namespace ::apache::thrift;  // NOLINT(build/namespaces)
-using namespace ::apache::thrift::protocol;  // NOLINT(build/namespaces)
+using namespace ::apache::thrift;             // NOLINT(build/namespaces)
+using namespace ::apache::thrift::protocol;   // NOLINT(build/namespaces)
 using namespace ::apache::thrift::transport;  // NOLINT(build/namespaces)
 
 namespace pibmv2 {

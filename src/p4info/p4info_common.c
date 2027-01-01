@@ -35,7 +35,7 @@ void p4info_common_push_back_annotation(p4info_common_t *common, const char *ann
 }
 
 void p4info_common_push_back_alias(p4info_common_t *common, char *alias) {
-  vector_push_back(common->aliases, &alias);
+    vector_push_back(common->aliases, &alias);
 }
 
 char const *const *p4info_common_annotations(p4info_common_t *common, size_t *num_annotations) {

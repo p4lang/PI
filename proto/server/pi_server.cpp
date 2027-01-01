@@ -22,7 +22,6 @@
 
 #include <PI/frontends/proto/device_mgr.h>
 #include <PI/frontends/proto/logging.h>
-
 #include <grpcpp/grpcpp.h>
 // #include <grpcpp/support/error_details.h>
 
@@ -590,16 +589,15 @@ namespace {
 // to the C++ LogWriterIface used by DeviceMgr.
 class CLogWriter : public pi::fe::proto::LogWriterIface {
  public:
-  CLogWriter(PILogCallback_t callback, void *cookie)
-      : callback_(callback), cookie_(cookie) { }
+    CLogWriter(PILogCallback_t callback, void *cookie) : callback_(callback), cookie_(cookie) {}
 
-  void write(Severity severity, const char *msg) override {
-    callback_(static_cast<PILogSeverity_t>(severity), msg, cookie_);
-  }
+    void write(Severity severity, const char *msg) override {
+        callback_(static_cast<PILogSeverity_t>(severity), msg, cookie_);
+    }
 
  private:
-  PILogCallback_t callback_;
-  void *cookie_;
+    PILogCallback_t callback_;
+    void *cookie_;
 };
 
 }  // namespace
@@ -607,24 +605,22 @@ class CLogWriter : public pi::fe::proto::LogWriterIface {
 extern "C" {
 
 void PIGrpcServerSetLogger(PILogCallback_t callback, void *cookie) {
-  if (callback == nullptr) {
-    // Logger dereferences its writer unconditionally, so restore the
-    // default no-op writer instead of installing a null one.
-    pi::fe::proto::LoggerConfig::set_writer(
-        std::make_shared<pi::fe::proto::LogWriterIface>());
-  } else {
-    pi::fe::proto::LoggerConfig::set_writer(
-        std::make_shared<CLogWriter>(callback, cookie));
-  }
+    if (callback == nullptr) {
+        // Logger dereferences its writer unconditionally, so restore the
+        // default no-op writer instead of installing a null one.
+        pi::fe::proto::LoggerConfig::set_writer(std::make_shared<pi::fe::proto::LogWriterIface>());
+    } else {
+        pi::fe::proto::LoggerConfig::set_writer(std::make_shared<CLogWriter>(callback, cookie));
+    }
 }
 
 void PIGrpcServerSetLogMinSeverity(int min_severity) {
-  // Clamp as an int before converting to the severity enum, so no
-  // invalid enum value is ever materialised (UBSan).
-  if (min_severity < PI_LOG_TRACE) min_severity = PI_LOG_TRACE;
-  if (min_severity > PI_LOG_CRITICAL) min_severity = PI_LOG_CRITICAL;
-  pi::fe::proto::LoggerConfig::set_min_severity(
-      static_cast<pi::fe::proto::LoggerConfig::Severity>(min_severity));
+    // Clamp as an int before converting to the severity enum, so no
+    // invalid enum value is ever materialised (UBSan).
+    if (min_severity < PI_LOG_TRACE) min_severity = PI_LOG_TRACE;
+    if (min_severity > PI_LOG_CRITICAL) min_severity = PI_LOG_CRITICAL;
+    pi::fe::proto::LoggerConfig::set_min_severity(
+        static_cast<pi::fe::proto::LoggerConfig::Severity>(min_severity));
 }
 
 void PIGrpcServerInit() {
