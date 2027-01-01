@@ -22,6 +22,8 @@
 #ifndef PI_SRC_P4INFO_P4INFO_COMMON_H_
 #define PI_SRC_P4INFO_P4INFO_COMMON_H_
 
+#include <stddef.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
