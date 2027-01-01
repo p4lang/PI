@@ -14,6 +14,7 @@
 // limitations under the License.
 
 #include <PI/proto/pi_server.h>
+#include <gtest/gtest.h>
 
 #include <string>
 #include <vector>

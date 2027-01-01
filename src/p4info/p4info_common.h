@@ -26,8 +26,6 @@
 extern "C" {
 #endif
 
-#include <stddef.h>
-
 typedef struct p4info_common_s p4info_common_t;
 
 void p4info_common_push_back_annotation(p4info_common_t *common, const char *annotation);
