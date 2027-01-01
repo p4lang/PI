@@ -3296,7 +3296,7 @@ class DeviceMgrImp {
     assert(action_prof_mgr);
     ASSIGN_OR_RETURN(auto access_manual, action_prof_mgr->manual());
     pi_indirect_handle_t indirect_h;
-    bool found_h;
+    bool found_h = false;
     switch (table_action.type_case()) {
       case p4v1::TableAction::kActionProfileMemberId:
         found_h = access_manual->retrieve_member_handle(

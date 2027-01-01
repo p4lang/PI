@@ -9,4 +9,5 @@ add_library(pifmt STATIC
   fmt/printf.cc
   fmt/_assert.cc
 )
-target_include_directories(pifmt SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(pifmt SYSTEM PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>)
+pi_export_private_static(pifmt)

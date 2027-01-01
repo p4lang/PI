@@ -33,7 +33,8 @@ endif()
 set(PI_PROTO_CPP_OUT "${CMAKE_CURRENT_BINARY_DIR}/cpp_out")
 set(PI_PROTO_GRPC_OUT "${CMAKE_CURRENT_BINARY_DIR}/grpc_out")
 set(PI_PROTO_PY_OUT "${CMAKE_CURRENT_BINARY_DIR}/py_out")
-file(MAKE_DIRECTORY "${PI_PROTO_CPP_OUT}" "${PI_PROTO_GRPC_OUT}")
+set(PI_PROTO_DEP_OUT "${CMAKE_CURRENT_BINARY_DIR}/dep_out")
+file(MAKE_DIRECTORY "${PI_PROTO_CPP_OUT}" "${PI_PROTO_GRPC_OUT}" "${PI_PROTO_DEP_OUT}")
 
 set(PI_PROTO_REL_FILES
   p4/v1/p4data.proto
@@ -57,11 +58,13 @@ foreach(_rel IN LISTS PI_PROTO_REL_FILES)
   get_filename_component(_dir "${_rel}" DIRECTORY)
   get_filename_component(_stem "${_rel}" NAME_WE)
   set(_src "${CMAKE_CURRENT_SOURCE_DIR}/${_rel}")
+  file(MAKE_DIRECTORY "${PI_PROTO_DEP_OUT}/${_dir}")
 
   set(_pb_cc "${PI_PROTO_CPP_OUT}/${_dir}/${_stem}.pb.cc")
   set(_pb_h "${PI_PROTO_CPP_OUT}/${_dir}/${_stem}.pb.h")
   set(_grpc_cc "${PI_PROTO_GRPC_OUT}/${_dir}/${_stem}.grpc.pb.cc")
   set(_grpc_h "${PI_PROTO_GRPC_OUT}/${_dir}/${_stem}.grpc.pb.h")
+  set(_cpp_dep "${PI_PROTO_DEP_OUT}/${_dir}/${_stem}.cpp.d")
 
   add_custom_command(
     OUTPUT "${_pb_cc}" "${_pb_h}" "${_grpc_cc}" "${_grpc_h}"
@@ -70,10 +73,12 @@ foreach(_rel IN LISTS PI_PROTO_REL_FILES)
       ${PI_PROTOFLAGS}
       -I "${CMAKE_CURRENT_SOURCE_DIR}"
       -I "${CMAKE_CURRENT_BINARY_DIR}"
+      --dependency_out "${_cpp_dep}"
       --cpp_out "${PI_PROTO_CPP_OUT}"
       --grpc_out "${PI_PROTO_GRPC_OUT}"
       "--plugin=protoc-gen-grpc=${GRPC_CPP_PLUGIN}"
     DEPENDS "${_src}"
+    DEPFILE "${_cpp_dep}"
     COMMENT "Generating C++ protobuf/gRPC sources for ${_rel}"
     VERBATIM
   )
@@ -91,6 +96,7 @@ foreach(_rel IN LISTS PI_PROTO_REL_FILES)
     file(MAKE_DIRECTORY "${PI_PROTO_PY_OUT}")
     set(_py_pb "${PI_PROTO_PY_OUT}/${_dir}/${_stem}_pb2.py")
     set(_py_grpc "${PI_PROTO_PY_OUT}/${_dir}/${_stem}_pb2_grpc.py")
+    set(_py_dep "${PI_PROTO_DEP_OUT}/${_dir}/${_stem}.py.d")
     add_custom_command(
       OUTPUT "${_py_pb}" "${_py_grpc}"
       COMMAND "${PROTOC_EXECUTABLE}"
@@ -98,10 +104,12 @@ foreach(_rel IN LISTS PI_PROTO_REL_FILES)
         ${PI_PROTOFLAGS}
         -I "${CMAKE_CURRENT_SOURCE_DIR}"
         -I "${CMAKE_CURRENT_BINARY_DIR}"
+        --dependency_out "${_py_dep}"
         --python_out "${PI_PROTO_PY_OUT}"
         --grpc_out "${PI_PROTO_PY_OUT}"
         "--plugin=protoc-gen-grpc=${GRPC_PYTHON_PLUGIN}"
       DEPENDS "${_src}"
+      DEPFILE "${_py_dep}"
       COMMENT "Generating Python protobuf/gRPC modules for ${_rel}"
       VERBATIM
     )
@@ -135,8 +143,13 @@ if(GRPC_PYTHON_PLUGIN)
   else()
     find_package(Python3 COMPONENTS Interpreter)
     if(Python3_FOUND)
+      if(Python3_SITEARCH MATCHES "dist-packages" OR Python3_SITELIB MATCHES "dist-packages")
+        set(_pi_py_pkgdir "dist-packages")
+      else()
+        set(_pi_py_pkgdir "site-packages")
+      endif()
       install(DIRECTORY "${PI_PROTO_PY_OUT}/"
-        DESTINATION "${CMAKE_INSTALL_LIBDIR}/python${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}/site-packages"
+        DESTINATION "${CMAKE_INSTALL_LIBDIR}/python${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}/${_pi_py_pkgdir}"
         FILES_MATCHING PATTERN "*.py"
       )
     endif()
@@ -147,6 +160,7 @@ add_library(piprotobuf
   ${PI_PROTO_CPP_SRCS}
   src/util.cpp
 )
+pi_configure_library(piprotobuf)
 target_include_directories(piprotobuf PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
@@ -160,6 +174,7 @@ target_link_libraries(piprotobuf
 )
 
 add_library(piprotogrpc ${PI_PROTO_GRPC_SRCS})
+pi_configure_library(piprotogrpc)
 target_include_directories(piprotogrpc SYSTEM PUBLIC
   $<BUILD_INTERFACE:${PI_PROTO_GRPC_OUT}>
 )
@@ -167,12 +182,14 @@ target_link_libraries(piprotogrpc
   PUBLIC piprotobuf PkgConfig::GRPC
 )
 
-add_library(serverconfig STATIC server_config/server_config.cpp)
-target_include_directories(serverconfig PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
-target_link_libraries(serverconfig PUBLIC piprotobuf)
-pi_enable_warnings(serverconfig)
+add_library(pi_serverconfig STATIC server_config/server_config.cpp)
+target_include_directories(pi_serverconfig PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>)
+target_link_libraries(pi_serverconfig PUBLIC piprotobuf)
+pi_enable_warnings(pi_serverconfig)
+pi_export_private_static(pi_serverconfig)
 
 install(TARGETS piprotobuf piprotogrpc
+  EXPORT PITargets
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
 )

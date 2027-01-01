@@ -7,9 +7,7 @@ add_library(pitoolkit STATIC
   vector.c
   read_file.c
 )
-target_include_directories(pitoolkit
-  PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}"
-  PRIVATE "${PROJECT_SOURCE_DIR}/include"
-)
-target_compile_definitions(pitoolkit PRIVATE PI_LOG_ON)
+target_include_directories(pitoolkit PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>)
+target_link_libraries(pitoolkit PRIVATE pi_headers)
 pi_enable_warnings(pitoolkit)
+pi_export_private_static(pitoolkit)

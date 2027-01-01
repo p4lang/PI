@@ -422,6 +422,7 @@ PacketIOMgr::packet_in_cb(pi_dev_id_t dev_id, const char *pkt, size_t size,
                           void *cookie) {
   auto mgr = static_cast<PacketIOMgr *>(cookie);
   assert(dev_id == mgr->device_id);
+  (void)dev_id;
   p4v1::StreamMessageResponse msg;
   auto *packet_in = msg.mutable_packet();
   if (mgr->packet_in_mutate) {

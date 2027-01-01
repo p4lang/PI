@@ -15,10 +15,10 @@ function(pi_add_c_test name src_file define_name)
     pifegeneric
     pi_dummy
     pip4info
-    unity
+    pi_unity
     picjson
     pitoolkit
-    uthash
+    $<BUILD_INTERFACE:pi_uthash>
   )
   pi_enable_warnings(${name})
   add_test(NAME ${name} COMMAND ${name})
@@ -30,7 +30,7 @@ pi_add_c_test(test_getnetv test_getnetv.c TEST_GETNETV)
 pi_add_c_test(test_p4info test_p4info.c TEST_P4INFO)
 pi_add_c_test(test_frontends_generic frontends/generic/test.c TEST_FRONTENDS_GENERIC)
 
-add_executable(test_all
+add_executable(pi_test_all
   main.c
   utils.c
   test_bmv2_json_reader.c
@@ -39,8 +39,8 @@ add_executable(test_all
   test_p4info.c
   frontends/generic/test.c
 )
-target_include_directories(test_all PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_compile_definitions(test_all PRIVATE
+target_include_directories(pi_test_all PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_compile_definitions(pi_test_all PRIVATE
   PI_LOG_ON
   TESTDATADIR="${CMAKE_CURRENT_SOURCE_DIR}/testdata"
   TEST_BMV2_JSON_READER
@@ -49,14 +49,14 @@ target_compile_definitions(test_all PRIVATE
   TEST_P4INFO
   TEST_FRONTENDS_GENERIC
 )
-target_link_libraries(test_all PRIVATE
+target_link_libraries(pi_test_all PRIVATE
   pi
   pifegeneric
   pi_dummy
   pip4info
-  unity
+  pi_unity
   picjson
   pitoolkit
-  uthash
+  $<BUILD_INTERFACE:pi_uthash>
 )
-pi_enable_warnings(test_all)
+pi_enable_warnings(pi_test_all)

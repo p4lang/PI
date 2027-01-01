@@ -10,6 +10,7 @@ target_include_directories(piutils PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(piutils PRIVATE pi_headers pitoolkit)
 target_compile_definitions(piutils PRIVATE PI_LOG_ON)
 pi_enable_warnings(piutils)
+pi_export_private_static(piutils)
 
 set(PI_P4INFO_SOURCES
   p4info/actions.c
@@ -48,28 +49,40 @@ set(PI_FE_GENERIC_SOURCES
 )
 
 add_library(pip4info ${PI_P4INFO_SOURCES})
+pi_configure_library(pip4info)
 target_include_directories(pip4info PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(pip4info
   PUBLIC pi_headers
-  PRIVATE picjson pitoolkit piutils uthash m
+  PRIVATE
+    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:picjson>,picjson>
+    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pitoolkit>,pitoolkit>
+    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:piutils>,piutils>
+    $<BUILD_INTERFACE:pi_uthash>
+    m
 )
 target_compile_definitions(pip4info PRIVATE PI_LOG_ON)
 pi_enable_warnings(pip4info)
 
 add_library(pi ${PI_CORE_SOURCES})
+pi_configure_library(pi)
 target_include_directories(pi PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(pi
   PUBLIC pip4info
-  PRIVATE piutils pitoolkit uthash Threads::Threads
+  PRIVATE
+    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:piutils>,piutils>
+    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pitoolkit>,pitoolkit>
+    $<BUILD_INTERFACE:pi_uthash>
+    Threads::Threads
 )
 target_compile_definitions(pi PRIVATE PI_LOG_ON)
 pi_enable_warnings(pi)
 
 add_library(pifegeneric ${PI_FE_GENERIC_SOURCES})
+pi_configure_library(pifegeneric)
 target_include_directories(pifegeneric PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(pifegeneric
   PUBLIC pi_headers
-  PRIVATE pitoolkit
+  PRIVATE $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pitoolkit>,pitoolkit>
 )
 target_compile_definitions(pifegeneric PRIVATE PI_LOG_ON)
 pi_enable_warnings(pifegeneric)
@@ -79,10 +92,17 @@ add_library(piall
   ${PI_CORE_SOURCES}
   ${PI_FE_GENERIC_SOURCES}
 )
+pi_configure_library(piall)
 target_include_directories(piall PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(piall
   PUBLIC pi_headers
-  PRIVATE picjson piutils pitoolkit uthash m Threads::Threads
+  PRIVATE
+    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:picjson>,picjson>
+    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:piutils>,piutils>
+    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pitoolkit>,pitoolkit>
+    $<BUILD_INTERFACE:pi_uthash>
+    m
+    Threads::Threads
 )
 target_compile_definitions(piall PRIVATE PI_LOG_ON)
 pi_enable_warnings(piall)
@@ -93,6 +113,7 @@ if(APPLE)
 endif()
 
 install(TARGETS pip4info pi pifegeneric piall
+  EXPORT PITargets
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
 )

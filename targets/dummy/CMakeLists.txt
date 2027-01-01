@@ -16,11 +16,14 @@ add_library(pi_dummy
 )
 target_link_libraries(pi_dummy
   PUBLIC pi_headers
-  PRIVATE pitoolkit uthash
+  PRIVATE pitoolkit $<BUILD_INTERFACE:pi_uthash>
 )
 pi_enable_warnings(pi_dummy)
 
+pi_configure_library(pi_dummy)
+
 install(TARGETS pi_dummy
+  EXPORT PITargets
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
 )

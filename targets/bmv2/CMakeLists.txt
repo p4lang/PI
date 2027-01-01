@@ -40,7 +40,10 @@ if(HAVE_PCAP_SET_IMMEDIATE_MODE)
 endif()
 pi_enable_warnings(pi_bmv2)
 
+pi_configure_library(pi_bmv2)
+
 install(TARGETS pi_bmv2
+  EXPORT PITargets
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
 )

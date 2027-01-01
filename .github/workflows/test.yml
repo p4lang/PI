@@ -59,6 +59,22 @@ jobs:
         run: |
           docker run -w /PI pi bash -c \
             'ctest --test-dir build --output-on-failure -j2'
+      - name: Test external CMake consumer (3 modes)
+        run: |
+          docker run -w /PI pi bash -c '
+            set -e
+            cmake --install build --prefix /tmp/pi-stage
+            for mode in find_package add_subdirectory fetchcontent; do
+              echo "=== Consumer mode: $mode ==="
+              cmake -S tests/cmake_consumer -B /tmp/pi-consumer-$mode -G Ninja \
+                -DPI_CONSUME_MODE=$mode \
+                -DPI_SOURCE_DIR=/PI \
+                -DCMAKE_PREFIX_PATH=/tmp/pi-stage \
+                -DPI_DIR=/tmp/pi-stage/lib/cmake/PI
+              cmake --build /tmp/pi-consumer-$mode -j2
+              /tmp/pi-consumer-$mode/pi_consumer
+            done
+          '
 
   docker-build:
     needs: check-changes

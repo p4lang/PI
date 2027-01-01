@@ -3,19 +3,22 @@
 # SPDX-License-Identifier: Apache-2.0
 
 add_library(picjson STATIC cJSON/src/cJSON.c)
-target_include_directories(picjson SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/cJSON/include")
+target_include_directories(picjson SYSTEM PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/cJSON/include>)
 target_include_directories(picjson PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/cJSON/include/cJSON")
 target_link_libraries(picjson PUBLIC m)
+pi_export_private_static(picjson)
 
-add_library(uthash INTERFACE)
-target_include_directories(uthash SYSTEM INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/uthash/src")
+add_library(pi_uthash INTERFACE)
+target_include_directories(pi_uthash SYSTEM INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/uthash/src>)
 
-add_library(unity STATIC
-  unity/src/unity.c
-  unity/src/unity_fixture.c
-)
-target_include_directories(unity SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/unity/include")
-target_include_directories(unity PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/unity/include/unity")
+if(PI_ENABLE_TESTS)
+  add_library(pi_unity STATIC
+    unity/src/unity.c
+    unity/src/unity_fixture.c
+  )
+  target_include_directories(pi_unity SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/unity/include")
+  target_include_directories(pi_unity PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/unity/include/unity")
+endif()
 
 if(PI_ENABLE_TESTS AND PI_WITH_PROTO)
   set(_gtest_src "${CMAKE_CURRENT_SOURCE_DIR}/googletest/googletest/src/gtest-all.cc")

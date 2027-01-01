@@ -101,6 +101,7 @@ class PRETestBase : public DeviceMgrTest {
   template <typename Fn, typename OutputIt>
   DeviceMgr::Status read_and_sort_entries(
       Fn fn, OutputIt out_begin, OutputIt out_end, int *num_entries) {
+    (void)out_end;
     p4v1::ReadRequest request;
     p4v1::ReadResponse response;
     auto *entity = request.add_entities();

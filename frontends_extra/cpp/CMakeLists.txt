@@ -3,17 +3,19 @@
 # SPDX-License-Identifier: Apache-2.0
 
 add_library(pifecpp src/tables.cpp)
+pi_configure_library(pifecpp)
 target_include_directories(pifecpp PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 target_link_libraries(pifecpp
-  PUBLIC pi_headers
+  PUBLIC pi pi_headers
   PRIVATE Threads::Threads
 )
 pi_enable_warnings(pifecpp)
 
 install(TARGETS pifecpp
+  EXPORT PITargets
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
 )
@@ -44,7 +46,7 @@ if(PI_ENABLE_EXAMPLES)
   target_compile_definitions(fe_cpp_example PRIVATE
     TESTDATADIR="${PROJECT_SOURCE_DIR}/examples/testdata"
   )
-  target_link_libraries(fe_cpp_example PRIVATE pi pifecpp pip4info pitoolkit)
+  target_link_libraries(fe_cpp_example PRIVATE pifecpp pi pip4info pitoolkit)
   if(PI_WITH_BMV2)
     find_library(THRIFT_LIBRARY thrift REQUIRED)
     find_library(RUNTIMESTUBS_LIBRARY runtimestubs REQUIRED)

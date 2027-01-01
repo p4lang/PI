@@ -24,7 +24,7 @@ target_include_directories(pigrpcserver
 )
 target_link_libraries(pigrpcserver
   PUBLIC pifeproto piprotogrpc piprotobuf
-  PRIVATE serverconfig Boost::headers Threads::Threads
+  PRIVATE $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pi_serverconfig>,pi_serverconfig> Boost::headers Threads::Threads
 )
 if(BOOST_SYSTEM_LIBRARY)
   target_link_libraries(pigrpcserver PRIVATE "${BOOST_SYSTEM_LIBRARY}")
@@ -40,7 +40,10 @@ endif()
 pi_enable_warnings(pigrpcserver)
 target_compile_options(pigrpcserver PRIVATE -Wno-error=deprecated-declarations -Wno-unused-parameter)
 
+pi_configure_library(pigrpcserver)
+
 install(TARGETS pigrpcserver
+  EXPORT PITargets
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
 )

@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: 2026 The P4 Language Consortium
+#
+# SPDX-License-Identifier: Apache-2.0
+
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+find_dependency(Threads)
+
+set(PI_WITH_FE_CPP @PI_WITH_FE_CPP@)
+set(PI_WITH_PROTO @PI_WITH_PROTO@)
+set(PI_WITH_BMV2 @PI_WITH_BMV2@)
+set(PI_WITH_SYSREPO @PI_WITH_SYSREPO@)
+
+if(PI_WITH_PROTO)
+  find_dependency(PkgConfig)
+  pkg_check_modules(PROTOBUF REQUIRED IMPORTED_TARGET "protobuf>=3.12.0")
+  pkg_check_modules(GRPC REQUIRED IMPORTED_TARGET "grpc++>=1.3.0" "grpc>=3.0.0")
+  if(NOT @BUILD_SHARED_LIBS@)
+    find_dependency(Boost 1.54.0)
+  endif()
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/PITargets.cmake")
+
+check_required_components(PI)

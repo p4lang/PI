@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 add_library(piconvertproto p4info_to_and_from_proto.cpp)
+pi_configure_library(piconvertproto)
 target_include_directories(piconvertproto
   PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
@@ -11,7 +12,7 @@ target_include_directories(piconvertproto
     "${PROJECT_SOURCE_DIR}/src"
 )
 target_link_libraries(piconvertproto
-  PUBLIC piprotobuf pi_headers
+  PUBLIC piprotobuf pip4info pi_headers
 )
 pi_enable_warnings(piconvertproto)
 target_compile_options(piconvertproto PRIVATE -Wno-error=deprecated-declarations)
@@ -22,6 +23,7 @@ pi_enable_warnings(pi_convert_p4info)
 target_compile_options(pi_convert_p4info PRIVATE -Wno-error=deprecated-declarations)
 
 install(TARGETS piconvertproto
+  EXPORT PITargets
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
 )

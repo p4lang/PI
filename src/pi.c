@@ -126,6 +126,7 @@ static void register_std_direct_res() {
       PI_DIRECT_METER_ID, direct_res_meter_msg_size, direct_res_meter_emit,
       sizeof(pi_meter_spec_t), direct_res_meter_retrieve);
   assert(status == PI_STATUS_SUCCESS);
+  (void)status;
 }
 
 pi_status_t pi_init(size_t max_devices, pi_remote_addr_t *remote_addr) {

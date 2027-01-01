@@ -27,12 +27,15 @@ target_include_directories(pifeproto
 )
 target_link_libraries(pifeproto
   PUBLIC pifecpp piconvertproto piprotobuf pip4info
-  PRIVATE serverconfig pifmt Threads::Threads
+  PRIVATE $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pi_serverconfig>,pi_serverconfig> $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pifmt>,pifmt> Threads::Threads
 )
 pi_enable_warnings(pifeproto)
 target_compile_options(pifeproto PRIVATE -Wno-error=deprecated-declarations)
 
+pi_configure_library(pifeproto)
+
 install(TARGETS pifeproto
+  EXPORT PITargets
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
 )
