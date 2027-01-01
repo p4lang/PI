@@ -22,6 +22,10 @@
 
 #include "p4info_struct.h"
 
+#include <PI/p4info.h>
+#include "_assert.h"
+#include <stdlib.h>
+#include <string.h>
 #include <uthash.h>
 
 #include <PI/p4info.h>
@@ -46,18 +50,18 @@ void p4info_init_res(pi_p4info_t *p4info, pi_res_type_id_t res_type, size_t num,
 }
 
 void p4info_struct_destroy(pi_p4info_t *p4info) {
-    for (size_t i = 0; i < sizeof(p4info->resources) / sizeof(p4info->resources[0]); i++) {
-        pi_p4info_res_t *res = &p4info->resources[i];
-        if (!res->is_init) continue;
-        assert(res->free_fn);
-        vector_destroy(res->vec);
-        p4info_name_map_destroy(&res->name_map);
-        // deletion-safe iteration
-        p4info_id_hash_t *id_hash, *tmp;
-        HASH_ITER(hh, res->id_map, id_hash, tmp) {
-            HASH_DEL(res->id_map, id_hash);
-            free(id_hash);
-        }
+  for (size_t i = 0;
+       i < sizeof(p4info->resources) / sizeof(p4info->resources[0]); i++) {
+    pi_p4info_res_t *res = &p4info->resources[i];
+    if (!res->is_init) continue;
+    assert(res->free_fn);
+    p4info_name_map_destroy(&res->name_map);
+    vector_destroy(res->vec);
+    // deletion-safe iteration
+    p4info_id_hash_t *id_hash, *tmp;
+    HASH_ITER(hh, res->id_map, id_hash, tmp) {
+      HASH_DEL(res->id_map, id_hash);
+      free(id_hash);
     }
 }
 
@@ -78,22 +82,17 @@ void *p4info_get_at(const pi_p4info_t *p4info, pi_p4_id_t id) {
 }
 
 void *p4info_add_res(pi_p4info_t *p4info, pi_p4_id_t id, const char *name) {
-    pi_p4info_res_t *res = &p4info->resources[PI_GET_TYPE_ID(id)];
-    p4info_name_map_add(&res->name_map, name, id);
-    vector_push_back_empty(res->vec);
-    void *new = vector_back(res->vec);
-    p4info_common_init((p4info_common_t *)new);
-    p4info_id_hash_t *id_hash;
-    id &= 0xFFFFFF;
-    HASH_FIND(hh, res->id_map, &id, sizeof(id), id_hash);
-    // TODO(antonin): do something else besides overwriting in case of duplicate?
-    // TODO(antonin): allocate contiguous memory for the hashes, for iteration?
-    if (id_hash) {
-        id_hash->e = new;
-        return new;
-    }
-    id_hash = malloc(sizeof(*id_hash));
-    id_hash->id = id;
+  pi_p4info_res_t *res = &p4info->resources[PI_GET_TYPE_ID(id)];
+  _PI_ASSERT(p4info_name_map_add(&res->name_map, name, id) >= 0);
+  vector_push_back_empty(res->vec);
+  void *new = vector_back(res->vec);
+  p4info_common_init((p4info_common_t *)new);
+  p4info_id_hash_t *id_hash;
+  id &= 0xFFFFFF;
+  HASH_FIND(hh, res->id_map, &id, sizeof(id), id_hash);
+  // TODO(antonin): do something else besides overwriting in case of duplicate?
+  // TODO(antonin): allocate contiguous memory for the hashes, for iteration?
+  if (id_hash) {
     id_hash->e = new;
     HASH_ADD(hh, res->id_map, id, sizeof(id), id_hash);
     return new;
@@ -147,12 +146,18 @@ bool pi_p4info_is_valid_id(const pi_p4info_t *p4info, pi_p4_id_t id) {
     return (id_hash != NULL);
 }
 
-pi_status_t pi_p4info_add_alias(pi_p4info_t *p4info, pi_p4_id_t id, const char *alias) {
-    pi_p4info_res_t *res = &p4info->resources[PI_GET_TYPE_ID(id)];
-    int rc = p4info_name_map_add(&res->name_map, alias, id);
-    if (rc == 0) return PI_STATUS_ALIAS_ALREADY_EXISTS;
-    p4info_common_push_back_alias(pi_p4info_get_common(p4info, id), alias);
-    return PI_STATUS_SUCCESS;
+pi_status_t pi_p4info_add_alias(pi_p4info_t *p4info, pi_p4_id_t id,
+                                const char *alias) {
+  pi_p4info_res_t *res = &p4info->resources[PI_GET_TYPE_ID(id)];
+  char *alias_copy = strdup(alias);
+  if (!alias_copy) return PI_STATUS_ALLOC_ERROR;
+  int rc = p4info_name_map_add(&res->name_map, alias_copy, id);
+  if (rc <= 0) {
+    free(alias_copy);
+    return (rc == 0) ? PI_STATUS_ALIAS_ALREADY_EXISTS : PI_STATUS_ALLOC_ERROR;
+  }
+  p4info_common_push_back_alias(pi_p4info_get_common(p4info, id), alias_copy);
+  return PI_STATUS_SUCCESS;
 }
 
 pi_status_t pi_p4info_add_annotation(pi_p4info_t *p4info, pi_p4_id_t id, const char *annotation) {

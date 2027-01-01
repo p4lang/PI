@@ -41,8 +41,7 @@ pi_grpc_server_SOURCES = pi_server_main.cpp
 
 pi_grpc_server_LDADD = \
 $(COMMON_SERVER_LIBS) \
-$(top_builddir)/../targets/bmv2/libpi_bmv2.la \
--lthrift -lruntimestubs -lsimpleswitch_thrift
+$(top_builddir)/../targets/bmv2/libpi_bmv2.la
 endif  # WITH_BMV2
 
 pi_server_dummy_LDADD = \

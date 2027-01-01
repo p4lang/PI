@@ -6,25 +6,44 @@ changelog:
   exclude:
     labels:
       - ignore-for-release
+    authors:
+      - 'p4lang-release[bot]'
   categories:
     - title: Breaking Changes
       labels:
         - breaking-change
-    - title: Bug Fixes
+    - title: P4Runtime
       labels:
-        - bug
-    - title: Enhancements
+        - p4runtime
+    - title: gNMI and Sysrepo
       labels:
-        - enhancement
-    - title: Build System
+        - gnmi
+    - title: gRPC Server
       labels:
-        - autoconf
-        - bazel
+        - grpc
+    - title: P4Info and Configuration Readers
+      labels:
+        - p4info
+    - title: BMv2 Target
+      labels:
+        - bmv2
+    - title: Internal RPC
+      labels:
+        - rpc
+    - title: PI CLI
+      labels:
+        - runtime-cli
+    - title: PI Core
+      labels:
+        - core
     - title: Dependencies
       labels:
         - dependencies
-    - title: CI/Infrastructure
+    - title: Infrastructure
       labels:
+        - infrastructure
+        - autoconf
+        - bazel
         - github_actions
     - title: Documentation
       labels:

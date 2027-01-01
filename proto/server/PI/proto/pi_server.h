@@ -44,6 +44,41 @@ typedef struct {
     PIGrpcServerSSLClientAuth_t client_auth;
 } PIGrpcServerSSLOptions_t;
 
+// Severity levels for DeviceMgr log messages, mirroring
+// pi::fe::proto::LogWriterIface::Severity.
+typedef enum {
+  PI_LOG_TRACE = 0,
+  PI_LOG_DEBUG,
+  PI_LOG_INFO,
+  PI_LOG_WARN,
+  PI_LOG_ERROR,
+  PI_LOG_CRITICAL,
+} PILogSeverity_t;
+
+// Callback invoked for each DeviceMgr log message at or above the
+// configured minimum severity. `msg` is only valid for the duration of
+// the call. `cookie` is the opaque pointer passed to
+// PIGrpcServerSetLogger; the object it points to must stay alive until
+// the logger is replaced or reset with a NULL callback. The callback
+// may be invoked concurrently from multiple threads, so it must be
+// thread-safe, and it must not throw or longjmp out of the call.
+typedef void (*PILogCallback_t)(PILogSeverity_t severity, const char *msg,
+                                void *cookie);
+
+// Register a custom logger for DeviceMgr log messages. Passing NULL as
+// `callback` restores the default (no-op) logger; the configured
+// minimum severity is left unchanged. Like the underlying LoggerConfig
+// methods, this is not thread-safe and should be called before the
+// server is started.
+void PIGrpcServerSetLogger(PILogCallback_t callback, void *cookie);
+
+// Set the minimum severity for DeviceMgr log messages. Messages below
+// this level are dropped. `min_severity` is a PILogSeverity_t value
+// passed as an int so that out-of-range values can be clamped to the
+// nearest valid level before conversion to the severity enum. Not
+// thread-safe; call before starting the server.
+void PIGrpcServerSetLogMinSeverity(int min_severity);
+
 // Initializes necessary resources. Should only be called once.
 void PIGrpcServerInit();
 

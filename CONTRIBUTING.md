@@ -7,6 +7,22 @@ SPDX-License-Identifier: Apache-2.0
 You can fork the repo and submit a pull request in Github. For more information
 send us an email (p4-dev@lists.p4.org).
 
+### Issue and pull request titles
+
+GitHub adds labels when you open an issue or pull request or edit its title.
+Use a tag such as `[P4Runtime]` or start the title with a prefix such as
+`gNMI:`. Supported components are `core`, `p4info`, `p4runtime`, `grpc`,
+`gnmi`, `bmv2`, `rpc` (PI's internal RPC), and `runtime-cli` (`cli`).
+Use `[infra]` for builds, CI, and test infrastructure, and `[docs]` for
+documentation. On issues, `[bug]`, `[feature]`, and `[task]` also set the
+issue type if it is unset.
+
+Editing the title does not remove existing labels. Before merging, check
+that the labels describe the change. The first matching
+[release category](.github/release.yml) determines where it appears in the
+release notes. Maintainers can use `breaking-change` to highlight a change
+or `ignore-for-release` to omit it.
+
 ### Apache CLA
 
 All developers must sign the [Open Networking Foundation (ONF)

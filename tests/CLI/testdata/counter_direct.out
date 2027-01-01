@@ -32,6 +32,37 @@ Dumping counter entry:
 	Packets: 12
 	Bytes: 9993
 ????
+Dumping counter entry:
+	Packets: 18446744073709551615
+	Bytes: 9223372036854775808
+????
+Dumping counter entry:
+	Packets: 18446744073709551615
+	Bytes: 9223372036854775808
+????
+Dumping counter entry:
+	Packets: 9223372036854775808
+	Bytes: 18446744073709551615
+????
+Dumping counter entry:
+	Packets: 9223372036854775808
+	Bytes: 18446744073709551615
+????
+????
+????
+????
+????
+????
+Invalid counter unit type 'octets'
+????
+Invalid counter unit type 'octets'
+????
+Invalid counter unit type 'octets'
+????
+Dumping counter entry:
+	Packets: 9223372036854775808
+	Bytes: 18446744073709551615
+????
 ????
 Dumping counter entry:
 	Packets: 0
