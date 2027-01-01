@@ -131,15 +131,18 @@ class ConnectionId {
 
 class Connection {
  public:
-  static std::unique_ptr<Connection> make(const Uint128 &election_id,
+  static std::unique_ptr<Connection> make(const std::string &role,
+                                          const Uint128 &election_id,
                                           StreamChannelReaderWriter *stream,
                                           ServerContext *context) {
     (void) context;
     return std::unique_ptr<Connection>(
-        new Connection(ConnectionId::get(), election_id, stream));
+        new Connection(ConnectionId::get(), role, election_id, stream));
   }
 
   const ConnectionId::Id &connection_id() const { return connection_id_; }
+  // empty for the default role
+  const std::string &role() const { return role_; }
   const Uint128 &election_id() const { return election_id_; }
   StreamChannelReaderWriter *stream() const { return stream_; }
 
@@ -148,20 +151,24 @@ class Connection {
   }
 
  private:
-  Connection(ConnectionId::Id connection_id, const Uint128 &election_id,
-             StreamChannelReaderWriter *stream)
-      : connection_id_(connection_id), election_id_(election_id),
+  Connection(ConnectionId::Id connection_id, const std::string &role,
+             const Uint128 &election_id, StreamChannelReaderWriter *stream)
+      : connection_id_(connection_id), role_(role), election_id_(election_id),
         stream_(stream) { }
 
   ConnectionId::Id connection_id_{0};
+  std::string role_;
   Uint128 election_id_{0};
   StreamChannelReaderWriter *stream_{nullptr};
 };
 
 class DeviceState {
  public:
+  // Connections are grouped by role, and the first one for each role is the
+  // primary for that role.
   struct CompareConnections {
     bool operator()(const Connection *c1, const Connection *c2) const {
+      if (c1->role() != c2->role()) return c1->role() < c2->role();
       return c1->election_id() > c2->election_id();
     }
   };
@@ -204,13 +211,18 @@ class DeviceState {
     return server_config.get_config();
   }
 
+  // Role configs are not supported, which means that every role has full
+  // pipeline access and that its primary receives all the messages. An error is
+  // only sent to the client whose request caused it.
   void send_stream_message(p4v1::StreamMessageResponse *msg) {
     auto lock = shared_lock();
-    auto primary = get_primary();
-    if (primary == nullptr) return;
     std::lock_guard<std::mutex> packetin_lock(packetin_mutex);
-    auto stream = primary->stream();
-    auto success = stream->Write(*msg);
+    auto success = false;
+    for (auto connection : connections) {
+      auto is_recipient = msg->has_error() ?
+          (connection == stream_request_sender) : is_primary(connection);
+      if (is_recipient && connection->stream()->Write(*msg)) success = true;
+    }
     if (msg->has_packet() && success) {
       SIMPLELOG << "PACKET IN\n";
       pkt_in_count++;
@@ -232,9 +244,8 @@ class DeviceState {
                     "Election id already exists");
     }
     SIMPLELOG << "New connection\n";
-    auto is_primary = (p.first == connections.begin());
-    if (is_primary)
-      notify_all();
+    if (is_primary(connection))
+      notify_all(connection->role());
     else
       notify_one(connection);
     return Status::OK;
@@ -247,7 +258,7 @@ class DeviceState {
     if (old_election_id == new_election_id) return Status::OK;
     auto connection_it = connections.find(connection);
     assert(connection_it != connections.end());
-    auto was_primary = (connection_it == connections.begin());
+    auto was_primary = is_primary(connection);
     connections.erase(connection_it);
     connection->set_election_id(new_election_id);
     auto p = connections.insert(connection);
@@ -259,10 +270,9 @@ class DeviceState {
       return Status(StatusCode::INVALID_ARGUMENT,
                     "New election id already exists");
     }
-    auto is_primary = (p.first == connections.begin());
-    auto primary_changed = (is_primary != was_primary);
+    auto primary_changed = (is_primary(connection) != was_primary);
     if (primary_changed)
-      notify_all();
+      notify_all(connection->role());
     else
       notify_one(connection);
     return Status::OK;
@@ -272,10 +282,10 @@ class DeviceState {
     auto lock = unique_lock();
     auto connection_it = connections.find(connection);
     assert(connection_it != connections.end());
-    auto was_primary = (connection_it == connections.begin());
+    auto was_primary = is_primary(connection);
     connections.erase(connection_it);
     SIMPLELOG << "Connection removed\n";
-    if (was_primary) notify_all();
+    if (was_primary) notify_all(connection->role());
   }
 
   void process_stream_message_request(
@@ -286,7 +296,9 @@ class DeviceState {
     if (!is_primary(connection)) return;
     if (device_mgr == nullptr) return;
     std::lock_guard<std::mutex> packetout_lock(packetout_mutex);
+    stream_request_sender = connection;
     device_mgr->stream_message_request_handle(request);
+    stream_request_sender = nullptr;
     if (request.update_case() == p4v1::StreamMessageRequest::kPacket) {
       SIMPLELOG << "PACKET OUT\n";
       pkt_out_count++;
@@ -298,9 +310,9 @@ class DeviceState {
     return pkt_out_count;
   }
 
-  bool is_primary(const Uint128 &election_id) const {
+  bool is_primary(const std::string &role, const Uint128 &election_id) const {
     auto lock = shared_lock();
-    auto primary = get_primary();
+    auto primary = get_primary(role);
     return (primary == nullptr) ?
         false : (primary->election_id() == election_id);
   }
@@ -319,29 +331,32 @@ class DeviceState {
     return std::unique_lock<std::shared_mutex>(m);
   }
 
-  Connection *get_primary() const {
-    return connections.empty() ? nullptr : *connections.begin();
+  Connection *get_primary(const std::string &role) const {
+    for (auto connection : connections)
+      if (connection->role() == role) return connection;
+    return nullptr;
   }
 
   bool is_primary(const Connection *connection) const {
-    return connection == get_primary();
+    return connection == get_primary(connection->role());
   }
 
   void notify_one(const Connection *connection) const {
-    auto is_primary = (connection == *connections.begin());
+    auto primary_connection = get_primary(connection->role());
     auto stream = connection->stream();
     p4v1::StreamMessageResponse response;
     auto arbitration = response.mutable_arbitration();
     arbitration->set_device_id(device_id);
+    if (!connection->role().empty())
+      arbitration->mutable_role()->set_name(connection->role());
     auto convert_u128 = [](const Uint128 &from, p4v1::Uint128 *to) {
       to->set_high(from.high());
       to->set_low(from.low());
     };
-    auto primary_connection = get_primary();
     convert_u128(primary_connection->election_id(),
                  arbitration->mutable_election_id());
     auto status = arbitration->mutable_status();
-    if (is_primary) {
+    if (connection == primary_connection) {
       status->set_code(::google::rpc::Code::OK);
       status->set_message("Is primary");
     } else {
@@ -351,8 +366,9 @@ class DeviceState {
     stream->Write(response);
   }
 
-  void notify_all() const {
-    for (auto connection : connections) notify_one(connection);
+  void notify_all(const std::string &role) const {
+    for (auto connection : connections)
+      if (connection->role() == role) notify_one(connection);
   }
 
   static p4serverv1::Config default_server_config;
@@ -361,10 +377,13 @@ class DeviceState {
   mutable std::shared_mutex m{};
   // protects pkt_in_count and ensures sequential writes on the stream
   mutable std::mutex packetin_mutex;
-  // protects pkt_out_count
+  // protects pkt_out_count and stream_request_sender
   mutable std::mutex packetout_mutex;
   uint64_t pkt_in_count{0};
   uint64_t pkt_out_count{0};
+  // Stream errors are reported while the request is being handled, by the same
+  // thread.
+  const Connection *stream_request_sender{nullptr};
   std::unique_ptr<DeviceMgr> device_mgr{nullptr};
   std::set<Connection *, CompareConnections> connections{};
   DeviceMgr::device_id_t device_id;
@@ -425,7 +444,8 @@ class P4RuntimeServiceImpl : public p4v1::P4Runtime::Service {
     if (num_connections == 0 && request->has_election_id())
       return not_primary_status();
     auto election_id = convert_u128(request->election_id());
-    if (num_connections > 0 && !device->is_primary(election_id))
+    if (num_connections > 0 &&
+        !device->is_primary(request->role(), election_id))
       return not_primary_status();
     auto device_mgr = device->get_p4_mgr();
     if (device_mgr == nullptr) return no_pipeline_config_status();
@@ -460,7 +480,8 @@ class P4RuntimeServiceImpl : public p4v1::P4Runtime::Service {
     if (num_connections == 0 && request->has_election_id())
       return not_primary_status();
     auto election_id = convert_u128(request->election_id());
-    if (num_connections > 0 && !device->is_primary(election_id))
+    if (num_connections > 0 &&
+        !device->is_primary(request->role(), election_id))
       return not_primary_status();
     auto device_mgr = device->get_or_add_p4_mgr();
     auto status = device_mgr->pipeline_config_set(
@@ -504,6 +525,7 @@ class P4RuntimeServiceImpl : public p4v1::P4Runtime::Service {
         case p4v1::StreamMessageRequest::kArbitration:
           {
             auto device_id = request.arbitration().device_id();
+            const auto &role = request.arbitration().role();
             auto election_id = convert_u128(
                 request.arbitration().election_id());
             // TODO(antonin): a lot of existing code will break if 0 is not
@@ -518,9 +540,17 @@ class P4RuntimeServiceImpl : public p4v1::P4Runtime::Service {
               return Status(StatusCode::FAILED_PRECONDITION,
                             "Invalid device id");
             }
+            if (connection != nullptr && connection->role() != role.name()) {
+              return Status(StatusCode::FAILED_PRECONDITION,
+                            "Role cannot be changed");
+            }
+            if (role.has_config()) {
+              return Status(StatusCode::INVALID_ARGUMENT,
+                            "Role config is not supported");
+            }
             if (connection == nullptr) {
               connection_status.connection = Connection::make(
-                  election_id, stream, context);
+                  role.name(), election_id, stream, context);
               auto status = Devices::get(device_id)->add_connection(
                   connection_status.connection.get());
               if (!status.ok()) {
