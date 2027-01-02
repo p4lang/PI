@@ -1401,16 +1401,17 @@ class DeviceMgrImp {
                      const SessionTemp &session) {
     if (!check_p4_id(meter_entry.meter_id(), P4Ids::METER))
       return make_invalid_p4_id_status();
-    if (!meter_entry.has_index()) {
-      RETURN_ERROR_STATUS(
-          Code::UNIMPLEMENTED,
-          "Wildcard write is not supported for indirect meters yet");
+    // wildcard write: if there is no index, all the meters in the array are set
+    size_t index = 0;
+    size_t end = pi_p4info_meter_get_size(p4info.get(), meter_entry.meter_id());
+    if (meter_entry.has_index()) {
+      if (meter_entry.index().index() < 0) {
+        RETURN_ERROR_STATUS(Code::INVALID_ARGUMENT,
+                            "A negative number is not a valid index value");
+      }
+      index = static_cast<size_t>(meter_entry.index().index());
+      end = index + 1;
     }
-    if (meter_entry.index().index() < 0) {
-      RETURN_ERROR_STATUS(Code::INVALID_ARGUMENT,
-                          "A negative number is not a valid index value");
-    }
-    auto index = static_cast<size_t>(meter_entry.index().index());
     switch (update) {
       case p4v1::Update::UNSPECIFIED:
         RETURN_ERROR_STATUS(Code::INVALID_ARGUMENT, "Update type is not set");
@@ -1427,12 +1428,16 @@ class DeviceMgrImp {
           } else {
             pi_meter_spec = meter_spec_default(meter_entry.meter_id());
           }
-          auto pi_status = pi_meter_set(session.get(), device_tgt,
-                                        meter_entry.meter_id(),
-                                        index,
-                                        &pi_meter_spec);
-          if (pi_status != PI_STATUS_SUCCESS)
-            RETURN_ERROR_STATUS(Code::UNKNOWN, "Error when writing meter spec");
+          for (; index < end; index++) {
+            auto pi_status = pi_meter_set(session.get(), device_tgt,
+                                          meter_entry.meter_id(),
+                                          index,
+                                          &pi_meter_spec);
+            if (pi_status != PI_STATUS_SUCCESS) {
+              RETURN_ERROR_STATUS(Code::UNKNOWN,
+                                  "Error when writing meter spec");
+            }
+          }
         }
         break;
       case p4v1::Update::DELETE:
