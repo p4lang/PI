@@ -125,6 +125,7 @@ def run_test(config_path, p4info_path, grpc_addr, device_id,
     cmd.extend(ifaces)
     test_params = 'p4info=\'{}\''.format(p4info_path)
     test_params += ';grpcaddr=\'{}\''.format(grpc_addr)
+    test_params += ';device_id={}'.format(device_id)
     cmd.append('--test-params={}'.format(test_params))
     cmd.extend(extra_args)
     info("Executing PTF command: {}".format(' '.join(cmd)))

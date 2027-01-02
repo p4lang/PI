@@ -229,7 +229,8 @@ class _AssertP4RuntimeErrorContext(object):
 class P4RuntimeTest(BaseTest):
     def setUp(self):
         BaseTest.setUp(self)
-        self.device_id = 0
+        device_id = testutils.test_param_get("device_id")
+        self.device_id = 0 if device_id is None else int(device_id)
 
         # Setting up PTF dataplane
         self.dataplane = ptf.dataplane_instance
@@ -748,6 +749,101 @@ class TestMacToBinary(unittest.TestCase):
             mac_to_binary('00:de:ad:be:ef:gg')
         with self.assertRaises(ValueError):
             mac_to_binary('00:de:ad:be:ef:256')
+
+
+class TestDeviceId(unittest.TestCase):
+    def test_ptf_runner_passes_device_id(self):
+        """Test ptf_runner forwards device_id in --test-params"""
+        import importlib.util
+        import json
+        import os
+        import tempfile
+        from unittest import mock
+
+        runner_path = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)), "ptf_runner.py")
+        spec = importlib.util.spec_from_file_location("ptf_runner", runner_path)
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg = os.path.join(tmpdir, "cfg.bin")
+            p4info = os.path.join(tmpdir, "p4info.txt")
+            port_map = os.path.join(tmpdir, "ports.json")
+            with open(cfg, "wb") as f:
+                f.write(b"cfg")
+            with open(p4info, "w") as f:
+                f.write("")
+            with open(port_map, "w") as f:
+                json.dump(
+                    [{"ptf_port": 0, "p4_port": 0, "iface_name": "veth0"}], f)
+
+            for dev_id in (7, 0):
+                proc = mock.MagicMock(returncode=0)
+                with mock.patch.object(runner, "check_ifaces", return_value=True), \
+                     mock.patch.object(runner.subprocess, "Popen",
+                                       return_value=proc) as popen_mock:
+                    ok = runner.run_test(
+                        cfg, p4info, "localhost:9559", dev_id, tmpdir, port_map)
+                self.assertTrue(ok)
+                cmd = popen_mock.call_args[0][0]
+                param_args = [a for a in cmd if a.startswith("--test-params=")]
+                self.assertEqual(len(param_args), 1)
+                self.assertIn(
+                    "device_id={}".format(dev_id), param_args[0].split(";"))
+
+    def test_setup_device_id_default_and_override(self):
+        """Test P4RuntimeTest.setUp reads device_id and defaults to 0"""
+        import tempfile
+        from unittest import mock
+
+        class _FakeTest(P4RuntimeTest):
+            def __init__(self):
+                pass
+
+        with tempfile.NamedTemporaryFile(mode="wb") as p4info_f:
+            for param_val, expected in ((None, 0), ("7", 7), (7, 7)):
+                params = {
+                    "grpcaddr": "localhost:9559",
+                    "p4info": p4info_f.name,
+                    "device_id": param_val,
+                }
+                test = _FakeTest()
+                with mock.patch.object(BaseTest, "setUp", return_value=None), \
+                     mock.patch.object(ptf, "dataplane_instance",
+                                       create=True), \
+                     mock.patch.dict(config, {"interfaces": []}, clear=True), \
+                     mock.patch.object(testutils, "test_param_get",
+                                       side_effect=params.get, create=True), \
+                     mock.patch.object(grpc, "insecure_channel", create=True), \
+                     mock.patch.object(p4runtime_pb2_grpc, "P4RuntimeStub",
+                                       create=True), \
+                     mock.patch.object(google.protobuf.text_format, "Merge",
+                                       create=True), \
+                     mock.patch.object(test, "import_p4info_names"), \
+                     mock.patch.object(test, "set_up_stream"):
+                    test.setUp()
+                self.assertEqual(test.device_id, expected)
+
+    def test_handshake_and_write_use_device_id(self):
+        """Test arbitration and write requests carry self.device_id"""
+        from unittest import mock
+
+        class _FakeTest(P4RuntimeTest):
+            def __init__(self):
+                self.device_id = 7
+                self.stream_out_q = queue.Queue()
+
+        test = _FakeTest()
+        with mock.patch.object(test, "get_stream_packet", return_value=object()):
+            test.handshake()
+        arb_req = test.stream_out_q.get_nowait()
+        self.assertEqual(arb_req.arbitration.device_id, 7)
+
+        with mock.patch.object(test, "push_update_add_entry_to_action"), \
+             mock.patch.object(test, "write_request", return_value="ok"):
+            req, _ = test.send_request_add_entry_to_action("t", [], "a", [])
+        self.assertEqual(req.device_id, 7)
 
 
 class _FakeRpcError(object):
