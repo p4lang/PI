@@ -44,6 +44,7 @@ test_proto_fe_access_arbitration \
 test_proto_fe_watch_port_enforcer \
 test_server_no_pipeline_config \
 test_server_gnmi \
+test_stream_schedule \
 test_server_arbitration \
 test_pi_server \
 test_task_queue
@@ -151,6 +152,10 @@ test_server_gnmi_SOURCES = $(test_server_common_source) \
 server/test_gnmi.cpp
 test_server_gnmi_LDADD = $(test_server_libs)
 
+test_stream_schedule_SOURCES = $(common_source) \
+server/test_stream_schedule.cpp
+test_stream_schedule_LDADD = $(common_libs)
+
 test_server_arbitration_SOURCES = $(test_server_common_source) \
 server/test_arbitration.cpp
 test_server_arbitration_LDADD = $(test_server_libs)
@@ -181,6 +186,7 @@ test_server_no_pipeline_config \
 test_proto_fe_access_arbitration \
 test_proto_fe_watch_port_enforcer \
 test_server_gnmi \
+test_stream_schedule \
 test_server_arbitration \
 test_pi_server \
 test_task_queue \

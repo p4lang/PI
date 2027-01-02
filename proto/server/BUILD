@@ -9,6 +9,12 @@ package(
 )
 
 cc_library(
+    name = "stream_schedule",
+    hdrs = ["stream_schedule.h"],
+    includes = ["."],
+)
+
+cc_library(
     name = "piserver",
     srcs = [
         "gnmi_dummy.cpp",
