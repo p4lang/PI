@@ -28,6 +28,7 @@
 #include <PI/pi_meter.h>
 
 #include <inttypes.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -102,7 +103,7 @@ static int parse_meter_spec(pi_p4_id_t m_id, pi_meter_spec_t *meter_spec) {
   while (1) {
     config_str = strtok(NULL, " ");
     if (!config_str) break;
-    if (num_rates > REQUIRED_RATES) {
+    if (num_rates >= REQUIRED_RATES) {
       printf("Too many rates provided\n");
       return 1;
     }
@@ -115,14 +116,8 @@ static int parse_meter_spec(pi_p4_id_t m_id, pi_meter_spec_t *meter_spec) {
     char *r_str = config_str;  // info rate str
     char *b_str = sep + 1;     // burst size str
 
-    char *endptr;
-    rates[num_rates].r = strtoll(r_str, &endptr, 0);
-    if (*endptr != '\0') {
-      printf("Invalid rate config\n");
-      return 1;
-    }
-    rates[num_rates].b = strtol(b_str, &endptr, 0);
-    if (*endptr != '\0') {
+    if (parse_u64(r_str, &rates[num_rates].r) ||
+        parse_u32(b_str, &rates[num_rates].b)) {
       printf("Invalid rate config\n");
       return 1;
     }

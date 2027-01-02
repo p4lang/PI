@@ -21,6 +21,10 @@
 
 #include "PI/pi.h"
 
+#include <ctype.h>
+#include <errno.h>
+#include <inttypes.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -268,4 +272,30 @@ void print_hexstr(const char *bytes, size_t nbytes) {
     // (unsigned char) case necessary otherwise the char is sign-extended
     printf("%02x", (unsigned char)bytes[i]);
   }
+}
+
+int parse_u64(const char *text, uint64_t *out) {
+  if (!text) return 1;
+
+  // strtoumax accepts a minus sign and negates the result.
+  while (isspace((unsigned char)*text)) ++text;
+  if (*text == '-') return 1;
+
+  char *end;
+  errno = 0;
+  uintmax_t value = strtoumax(text, &end, 0);
+  if (end == text || *end != '\0') return 1;
+  if (errno == ERANGE || value > UINT64_MAX) return 1;
+
+  *out = (uint64_t)value;
+  return 0;
+}
+
+int parse_u32(const char *text, uint32_t *out) {
+  uint64_t value;
+  if (parse_u64(text, &value)) return 1;
+  if (value > UINT32_MAX) return 1;
+
+  *out = (uint32_t)value;
+  return 0;
 }

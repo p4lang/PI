@@ -55,3 +55,75 @@ Dumping meter spec:
 	Peak information rate: 1000
 	Peak burst size: 300
 ????
+Dumping meter spec:
+	Meter unit: bytes
+	Meter type: color unaware
+	Committed information rate: 100
+	Committed burst size: 4294967295
+	Peak information rate: 200
+	Peak burst size: 4294967295
+????
+Dumping meter spec:
+	Meter unit: bytes
+	Meter type: color unaware
+	Committed information rate: 100
+	Committed burst size: 4294967295
+	Peak information rate: 200
+	Peak burst size: 4294967295
+????
+Dumping meter spec:
+	Meter unit: bytes
+	Meter type: color unaware
+	Committed information rate: 100
+	Committed burst size: 0
+	Peak information rate: 200
+	Peak burst size: 0
+????
+Dumping meter spec:
+	Meter unit: bytes
+	Meter type: color unaware
+	Committed information rate: 100
+	Committed burst size: 0
+	Peak information rate: 200
+	Peak burst size: 0
+????
+Invalid rate config
+????
+Invalid rate config
+????
+Invalid rate config
+????
+Invalid rate config
+????
+Invalid rate config
+????
+Invalid rate config
+????
+Invalid rate config
+????
+Invalid rate config
+????
+Invalid rate config
+????
+Invalid rate config
+????
+Too many rates provided
+????
+Dumping meter spec:
+	Meter unit: bytes
+	Meter type: color unaware
+	Committed information rate: 100
+	Committed burst size: 0
+	Peak information rate: 200
+	Peak burst size: 0
+????
+Dumping meter spec:
+	Meter unit: bytes
+	Meter type: color unaware
+	Committed information rate: 9223372036854775808
+	Committed burst size: 100
+	Peak information rate: 18446744073709551615
+	Peak burst size: 4294967295
+Direct resource spec was stored.
+????
+????
