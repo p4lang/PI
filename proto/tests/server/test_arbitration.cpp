@@ -88,14 +88,21 @@ class TestArbitration : public ::testing::Test {
   }
 
   std::unique_ptr<ReaderWriter> stream_setup(ClientContext *context,
-                                             const ::Uint128 &election_id) {
+                                             const ::Uint128 &election_id,
+                                             const std::string &role = "") {
     auto stream = p4runtime_stub->StreamChannel(context);
+    send_arbitration(stream.get(), election_id, role);
+    return stream;
+  }
+
+  void send_arbitration(ReaderWriter *stream, const ::Uint128 &election_id,
+                        const std::string &role = "") {
     p4v1::StreamMessageRequest request;
     auto arbitration = request.mutable_arbitration();
     arbitration->set_device_id(device_id);
+    if (!role.empty()) arbitration->mutable_role()->set_name(role);
     set_election_id(election_id, arbitration->mutable_election_id());
     stream->Write(request);
-    return stream;
   }
 
   Status stream_teardown(std::unique_ptr<ReaderWriter> stream) {
@@ -128,9 +135,10 @@ class TestArbitration : public ::testing::Test {
     return false;
   }
 
-  Status do_write(const Uint128 &election_id) {
+  Status do_write(const Uint128 &election_id, const std::string &role = "") {
     p4v1::WriteRequest request;
     request.set_device_id(device_id);
+    request.set_role(role);
     set_election_id(election_id, request.mutable_election_id());
     ClientContext context;
     p4v1::WriteResponse rep;
@@ -315,6 +323,177 @@ TEST_F(TestArbitration, WriteAndPacketInAndPacketOut) {
   EXPECT_EQ(PIGrpcServerGetPacketInCount(device_id), 3u);
 
   EXPECT_TRUE(stream_teardown(std::move(stream_backup)).ok());
+}
+
+TEST_F(TestArbitration, OnePrimaryPerRole) {
+  // the same election id can be used for different roles
+  Uint128 election_id(5);
+  Uint128 backup_id(4);
+
+  ClientContext context_1;
+  auto stream_1 = stream_setup(&context_1, election_id, "role_1");
+  EXPECT_EQ(read_arbitration_status(stream_1.get()).code(),
+            ::google::rpc::Code::OK);
+  ClientContext context_2;
+  auto stream_2 = stream_setup(&context_2, election_id, "role_2");
+  EXPECT_EQ(read_arbitration_status(stream_2.get()).code(),
+            ::google::rpc::Code::OK);
+  ClientContext context_default;
+  auto stream_default = stream_setup(&context_default, election_id);
+  EXPECT_EQ(read_arbitration_status(stream_default.get()).code(),
+            ::google::rpc::Code::OK);
+  ClientContext context_backup;
+  auto stream_backup = stream_setup(&context_backup, backup_id, "role_1");
+  EXPECT_EQ(read_arbitration_status(stream_backup.get()).code(),
+            ::google::rpc::Code::ALREADY_EXISTS);
+
+  // FAILED_PRECONDITION means that the client was accepted as the primary
+  EXPECT_EQ(do_write(election_id, "role_1").error_code(),
+            StatusCode::FAILED_PRECONDITION);
+  EXPECT_EQ(do_write(election_id, "role_2").error_code(),
+            StatusCode::FAILED_PRECONDITION);
+  EXPECT_EQ(do_write(election_id).error_code(),
+            StatusCode::FAILED_PRECONDITION);
+  EXPECT_EQ(do_write(backup_id, "role_1").error_code(),
+            StatusCode::PERMISSION_DENIED);
+  EXPECT_EQ(do_write(backup_id, "role_2").error_code(),
+            StatusCode::PERMISSION_DENIED);
+  EXPECT_EQ(do_write(election_id, "role_3").error_code(),
+            StatusCode::PERMISSION_DENIED);
+
+  // the backup takes over its own role, the other roles are not notified
+  EXPECT_TRUE(stream_teardown(std::move(stream_1)).ok());
+  EXPECT_EQ(read_arbitration_status(stream_backup.get()).code(),
+            ::google::rpc::Code::OK);
+  EXPECT_EQ(do_write(backup_id, "role_1").error_code(),
+            StatusCode::FAILED_PRECONDITION);
+  EXPECT_EQ(do_write(election_id, "role_2").error_code(),
+            StatusCode::FAILED_PRECONDITION);
+
+  EXPECT_TRUE(stream_teardown(std::move(stream_backup)).ok());
+  for (auto *stream : {&stream_2, &stream_default}) {
+    (*stream)->WritesDone();
+    p4v1::StreamMessageResponse response;
+    EXPECT_FALSE((*stream)->Read(&response));
+    EXPECT_TRUE((*stream)->Finish().ok());
+  }
+}
+
+TEST_F(TestArbitration, RoleInArbitrationUpdate) {
+  ClientContext context;
+  auto stream = stream_setup(&context, Uint128(1), "role_1");
+  p4v1::StreamMessageResponse response;
+  ASSERT_TRUE(stream->Read(&response));
+  EXPECT_EQ(response.arbitration().role().name(), "role_1");
+  EXPECT_TRUE(stream_teardown(std::move(stream)).ok());
+  {  // no role for the default role
+    ClientContext context;
+    auto stream = stream_setup(&context, Uint128(1));
+    ASSERT_TRUE(stream->Read(&response));
+    EXPECT_FALSE(response.arbitration().has_role());
+    EXPECT_TRUE(stream_teardown(std::move(stream)).ok());
+  }
+}
+
+TEST_F(TestArbitration, DuplicateElectionIdSameRole) {
+  Uint128 election_id(1);
+  ClientContext context_1;
+  auto stream_1 = stream_setup(&context_1, election_id, "role_1");
+  EXPECT_EQ(read_arbitration_status(stream_1.get()).code(),
+            ::google::rpc::Code::OK);
+  ClientContext context_2;
+  auto stream_2 = stream_setup(&context_2, election_id, "role_1");
+  EXPECT_EQ(stream_teardown(std::move(stream_2)).error_code(),
+            StatusCode::INVALID_ARGUMENT);
+  EXPECT_TRUE(stream_teardown(std::move(stream_1)).ok());
+}
+
+TEST_F(TestArbitration, UpdateElectionIdWithinRole) {
+  ClientContext context_1;
+  auto stream_1 = stream_setup(&context_1, Uint128(2), "role_1");
+  EXPECT_EQ(read_arbitration_status(stream_1.get()).code(),
+            ::google::rpc::Code::OK);
+  ClientContext context_backup;
+  auto stream_backup = stream_setup(&context_backup, Uint128(1), "role_1");
+  EXPECT_EQ(read_arbitration_status(stream_backup.get()).code(),
+            ::google::rpc::Code::ALREADY_EXISTS);
+  ClientContext context_2;
+  auto stream_2 = stream_setup(&context_2, Uint128(10), "role_2");
+  EXPECT_EQ(read_arbitration_status(stream_2.get()).code(),
+            ::google::rpc::Code::OK);
+
+  // becomes primary for role_1, with a lower id than the primary for role_2
+  send_arbitration(stream_backup.get(), Uint128(3), "role_1");
+  EXPECT_EQ(read_arbitration_status(stream_backup.get()).code(),
+            ::google::rpc::Code::OK);
+  EXPECT_EQ(read_arbitration_status(stream_1.get()).code(),
+            ::google::rpc::Code::ALREADY_EXISTS);
+  EXPECT_EQ(do_write(Uint128(3), "role_1").error_code(),
+            StatusCode::FAILED_PRECONDITION);
+  EXPECT_EQ(do_write(Uint128(2), "role_1").error_code(),
+            StatusCode::PERMISSION_DENIED);
+  EXPECT_EQ(do_write(Uint128(10), "role_2").error_code(),
+            StatusCode::FAILED_PRECONDITION);
+
+  EXPECT_TRUE(stream_teardown(std::move(stream_1)).ok());
+  EXPECT_TRUE(stream_teardown(std::move(stream_backup)).ok());
+  EXPECT_TRUE(stream_teardown(std::move(stream_2)).ok());
+}
+
+TEST_F(TestArbitration, ChangeRole) {
+  ClientContext context;
+  auto stream = stream_setup(&context, Uint128(1), "role_1");
+  EXPECT_EQ(read_arbitration_status(stream.get()).code(),
+            ::google::rpc::Code::OK);
+  send_arbitration(stream.get(), Uint128(1), "role_2");
+  EXPECT_EQ(stream_teardown(std::move(stream)).error_code(),
+            StatusCode::FAILED_PRECONDITION);
+}
+
+TEST_F(TestArbitration, RoleConfigNotSupported) {
+  p4v1::StreamMessageRequest request;
+  auto arbitration = request.mutable_arbitration();
+  arbitration->set_device_id(device_id);
+  arbitration->mutable_role()->set_name("role_1");
+  arbitration->mutable_role()->mutable_config()->set_type_url("unknown");
+  set_election_id(Uint128(1), arbitration->mutable_election_id());
+  ClientContext context;
+  auto stream = p4runtime_stub->StreamChannel(&context);
+  stream->Write(request);
+  EXPECT_EQ(stream_teardown(std::move(stream)).error_code(),
+            StatusCode::INVALID_ARGUMENT);
+}
+
+TEST_F(TestArbitration, PacketInToAllRolePrimaries) {
+  const auto packet_in_count = PIGrpcServerGetPacketInCount(device_id);
+  ClientContext context_1;
+  auto stream_1 = stream_setup(&context_1, Uint128(2), "role_1");
+  EXPECT_EQ(read_arbitration_status(stream_1.get()).code(),
+            ::google::rpc::Code::OK);
+  ClientContext context_backup;
+  auto stream_backup = stream_setup(&context_backup, Uint128(1), "role_1");
+  EXPECT_EQ(read_arbitration_status(stream_backup.get()).code(),
+            ::google::rpc::Code::ALREADY_EXISTS);
+  ClientContext context_2;
+  auto stream_2 = stream_setup(&context_2, Uint128(1), "role_2");
+  EXPECT_EQ(read_arbitration_status(stream_2.get()).code(),
+            ::google::rpc::Code::OK);
+
+  p4v1::PacketIn packet;
+  packet.set_payload("aaaa");
+  ::pi::server::testing::send_packet_in(device_id, &packet);
+  // closing our side first, so that a missing packet is not an endless wait
+  stream_backup->WritesDone();
+  stream_2->WritesDone();
+  EXPECT_TRUE(read_packet_in(stream_2.get()));
+  EXPECT_FALSE(read_packet_in(stream_backup.get()));
+  EXPECT_TRUE(stream_backup->Finish().ok());
+  EXPECT_TRUE(stream_2->Finish().ok());
+  stream_1->WritesDone();
+  EXPECT_TRUE(read_packet_in(stream_1.get()));
+  EXPECT_TRUE(stream_1->Finish().ok());
+  // one packet, even though it was sent to 2 clients
+  EXPECT_EQ(PIGrpcServerGetPacketInCount(device_id), packet_in_count + 1);
 }
 
 TEST_F(TestArbitration, MaxConnections) {
