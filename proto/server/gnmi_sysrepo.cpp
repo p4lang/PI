@@ -36,6 +36,7 @@ extern "C" {
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
+#include <deque>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -385,6 +386,30 @@ class XPathBuilder {
     return true;
   }
 
+  // Sysrepo change subscriptions use schema paths, without instance keys.
+  // Only switch to event delivery when the entire result is configuration.
+  std::string configLeaf(const gnmi::Path &prefix,
+                         const gnmi::Path &path) const {
+    std::string schema;
+    for (const auto *part : {&prefix, &path}) {
+      for (const auto &elem : part->elem()) {
+        if (elem.name() == "..." || elem.name() == "*") return {};
+        schema.append("/").append(elem.name());
+      }
+    }
+    if (!setXPathOrigin(&schema, path.origin())) return {};
+    const auto origin = schema.substr(1, schema.find(':') - 1);
+    const auto *module = LY_ctx->get_module(origin);
+    if (!module) return {};
+    auto *nodes = lys_find_path(module, nullptr, schema.c_str());
+    if (!nodes) return {};
+    bool config = nodes->number == 1 &&
+        nodes->set.s[0]->nodetype == LYS_LEAF &&
+        (nodes->set.s[0]->flags & LYS_CONFIG_W);
+    ly_set_free(nodes);
+    return config ? schema : std::string();
+  }
+
  private:
   // TODO(antonin): handle errors in scan_schemas
   void scan_schemas() {
@@ -520,18 +545,16 @@ class LeafTypeCache {
   LYContext *LY_ctx;
 };
 
-// Manages stream subscription lists for a given Subscribe RPC bidi
-// stream. Supports both ON_CHANGE and SAMPLE subscriptions. Each instance of
-// this class comes with its own thread which processes subscriptions
-// periodically. We hope that the "refresh interval" is small enough that we can
-// detect changes fast enough but large enough that we don't hog the CPU.
+// Sysrepo callbacks capture committed configuration values. Only the stream
+// worker writes queued changes, heartbeats and periodic samples after sync.
 class SubscriptionStreamMgr {
  public:
   using Stream =
       ServerReaderWriter<gnmi::SubscribeResponse, gnmi::SubscribeRequest>;
 
-  SubscriptionStreamMgr(Stream *stream, const XPathBuilder &xpath_builder)
-      : stream(stream), xpath_builder(xpath_builder) {
+  SubscriptionStreamMgr(Stream *stream, const XPathBuilder &xpath_builder,
+                        ServerContext *context)
+      : stream(stream), xpath_builder(xpath_builder), context(context) {
     session.open();
   }
 
@@ -578,6 +601,13 @@ class SubscriptionStreamMgr {
       }
       subscriptions.emplace_back(subscription, xpath);
       auto &new_sub = subscriptions.back();
+      if (subscription.mode() == gnmi::ON_CHANGE) {
+        auto schema = xpath_builder.configLeaf(prefix, path);
+        if (!schema.empty() && !new_sub.watch(this, schema))
+          return Status(StatusCode::UNKNOWN, "Cannot watch configuration");
+      }
+      if (new_sub.watching() && sr_session_refresh(session.sess) != SR_ERR_OK)
+        return Status(StatusCode::UNKNOWN, "Cannot refresh subscription");
       if (!new_sub.process(session, stream, !sub_list.updates_only())) {
         return Status(StatusCode::UNKNOWN,
                       "Error while retrieving subscription items");
@@ -604,35 +634,63 @@ class SubscriptionStreamMgr {
   }
 
   void shutdown() {
-    Lock lock(m);
     if (!t.joinable()) return;
-    if (stop) return;
-    stop = true;
-    lock.unlock();
+    {
+      Lock lock(queue_mutex);
+      stop = true;
+    }
     cv_stop.notify_one();
     t.join();
+    // Keep callback state alive until Sysrepo has detached every watcher.
+    for (auto &subscription : subscriptions) subscription.unwatch();
   }
 
  private:
   using Mutex = std::mutex;
   using Lock = std::unique_lock<Mutex>;
-
   using Clock = std::chrono::system_clock;
   using TimePoint = Clock::time_point;
+  static constexpr size_t max_pending_changes = 4096;
+
+  class Subscription;
+  struct Change {
+    Subscription *sub;
+    TimePoint time;
+    std::string xpath;
+    gnmi::TypedValue value;
+    bool deleted;
+  };
 
   void run() {
-    TimePoint next_process;  // initialized to epoch
-    Lock lock(m);
-    // while shutdown() has not been called...
-    while (!cv_stop.wait_until(lock, next_process, [this] { return stop; })) {
-      auto now = Clock::now();
-      if (now < next_process) continue;
-      // important to refresh the session in case a Set request happened since
-      // the last call to process()
-      sr_session_refresh(session.sess);
-      for (auto &subscription : subscriptions)
-        subscription.process(session, stream);
-      next_process = now + refresh_int;
+    auto next_process = Clock::now();
+    while (true) {
+      std::deque<Change> pending;
+      {
+        Lock lock(queue_mutex);
+        cv_stop.wait_until(lock, next_process,
+                           [this] { return stop || !changes.empty(); });
+        if (stop) return;
+        pending.swap(changes);
+      }
+      // Serialize with initial updates and sync_response, never with the
+      // Sysrepo callback: a blocked client must not block a commit.
+      Lock lock(m);
+      for (auto &change : pending)
+        change.sub->deliver(&change, stream);
+      if (Clock::now() < next_process) continue;
+      next_process = Clock::now() + refresh_int;
+      bool refreshed = false;
+      for (auto &subscription : subscriptions) {
+        if (subscription.watching()) {
+          subscription.heartbeat(stream);
+        } else {
+          if (!refreshed) {
+            sr_session_refresh(session.sess);
+            refreshed = true;
+          }
+          subscription.process(session, stream);
+        }
+      }
     }
   }
 
@@ -640,6 +698,63 @@ class SubscriptionStreamMgr {
    public:
     Subscription(const gnmi::Subscription &gnmi_sub, const std::string &xpath)
         : gnmi_sub(gnmi_sub), xpath(xpath) { }
+
+    void unwatch() {
+      if (watching()) sr_unsubscribe(owner->session.sess, watch_ctx);
+    }
+
+    bool watching() const { return watch_ctx != nullptr; }
+
+    bool watch(SubscriptionStreamMgr *mgr, const std::string &schema) {
+      owner = mgr;
+      auto copy = xpath;
+      convertFromXPath(&copy[0], &filter);
+      return sr_subtree_change_subscribe(
+          mgr->session.sess, schema.c_str(), onChange, this, 0,
+          SR_SUBSCR_APPLY_ONLY | SR_SUBSCR_PASSIVE, &watch_ctx) == SR_ERR_OK;
+    }
+
+    void deliver(Change *change, Stream *stream) {
+      auto it = values.find(change->xpath);
+      gnmi::SubscribeResponse response;
+      auto *n = response.mutable_update();
+      if (change->deleted) {
+        if (it == values.end()) return;
+        values.erase(it);
+        convertFromXPath(&change->xpath[0], n->add_delete_());
+      } else {
+        if (it != values.end() && it->second.equals(change->value)) return;
+        values[change->xpath] = {change->value, change->time};
+        auto *update = n->add_update();
+        convertFromXPath(&change->xpath[0], update->mutable_path());
+        *update->mutable_val() = change->value;
+      }
+      n->set_timestamp(std::chrono::duration_cast<std::chrono::nanoseconds>(
+          change->time.time_since_epoch()).count());
+      stream->Write(response);
+    }
+
+    void heartbeat(Stream *stream) {
+      using std::chrono::nanoseconds;
+      if (!gnmi_sub.heartbeat_interval()) return;
+      const auto now = Clock::now();
+      gnmi::SubscribeResponse response;
+      auto *n = response.mutable_update();
+      for (auto &entry : values) {
+        auto &stored = entry.second;
+        if (now - stored.last_sent < nanoseconds(gnmi_sub.heartbeat_interval()))
+          continue;
+        auto *update = n->add_update();
+        auto path = entry.first;
+        convertFromXPath(&path[0], update->mutable_path());
+        *update->mutable_val() = stored.v;
+        stored.last_sent = now;
+      }
+      if (!n->update_size()) return;
+      n->set_timestamp(std::chrono::duration_cast<nanoseconds>(
+          now.time_since_epoch()).count());
+      stream->Write(response);
+    }
 
     bool process(const SysrepoSession &session, Stream *stream,
                  bool send = true) {
@@ -732,6 +847,64 @@ class SubscriptionStreamMgr {
     }
 
    private:
+    // The schema subscription covers every instance. Match explicit keys
+    // from both prefix and path; XPathBuilder omits wildcard keys.
+    bool matches(std::string path) const {
+      gnmi::Path actual;
+      convertFromXPath(&path[0], &actual);
+      if (actual.elem_size() != filter.elem_size()) return false;
+      for (int i = 0; i < filter.elem_size(); ++i) {
+        if (actual.elem(i).name() != filter.elem(i).name()) return false;
+        const auto &keys = actual.elem(i).key();
+        for (const auto &key : filter.elem(i).key()) {
+          auto it = keys.find(key.first);
+          if (it == keys.end() || it->second != key.second) return false;
+        }
+      }
+      return true;
+    }
+
+    static int onChange(sr_session_ctx_t *session, const char *schema,
+                        sr_notif_event_t event, void *ctx) {
+      if (event != SR_EV_APPLY) return SR_ERR_OK;
+      const auto now = Clock::now();
+      auto *sub = static_cast<Subscription *>(ctx);
+      auto *mgr = sub->owner;
+      sr_change_iter_t *it = nullptr;
+      int rc = sr_get_changes_iter(session, schema, &it);
+      if (rc != SR_ERR_OK) return rc;
+      sr_change_oper_t op;
+      sr_val_t *before = nullptr, *after = nullptr;
+      while (sr_get_change_next(session, it, &op, &before, &after)
+             == SR_ERR_OK) {
+        bool deleted = !after || after->dflt;
+        auto *v = deleted ? before : after;
+        if (op != SR_OP_MOVED && v && !v->dflt && isLeaf(v) &&
+            sub->matches(v->xpath)) {
+          Change change{sub, now, v->xpath, {}, deleted};
+          if (!deleted) convertToTypedValue(v, &change.value);
+          Lock lock(mgr->queue_mutex);
+          // Bound memory if a client stops reading. Force a new sync
+          // rather than silently dropping intermediate commits.
+          if (!mgr->stop && mgr->changes.size() >= max_pending_changes) {
+            mgr->stop = true;
+            lock.unlock();
+            mgr->context->TryCancel();
+          } else if (!mgr->stop) {
+            mgr->changes.push_back(std::move(change));
+          }
+          mgr->cv_stop.notify_one();
+        }
+        sr_free_val(before);
+        sr_free_val(after);
+      }
+      sr_free_change_iter(it);
+      return SR_ERR_OK;
+    }
+
+    SubscriptionStreamMgr *owner{nullptr};
+    sr_subscription_ctx_t *watch_ctx{nullptr};
+    gnmi::Path filter;
     gnmi::Subscription gnmi_sub;
     std::string xpath;
     struct StoredValue {
@@ -752,9 +925,13 @@ class SubscriptionStreamMgr {
   const XPathBuilder &xpath_builder;
   mutable Mutex m{};
   std::thread t{};
-  std::vector<Subscription> subscriptions{};
+  ServerContext *context;
+  Mutex queue_mutex{};
+  std::deque<Change> changes{};
   bool stop{false};
   std::condition_variable cv_stop{};
+  // Stable callback addresses; unsubscribe before destroying the queue.
+  std::deque<Subscription> subscriptions{};
 };
 
 constexpr std::chrono::nanoseconds SubscriptionStreamMgr::refresh_int;
@@ -980,7 +1157,7 @@ gNMIServiceSysrepoImpl::Subscribe(
                        gnmi::SubscribeRequest> *stream) {
   SIMPLELOG << "gNMI Subscribe\n";
   gnmi::SubscribeRequest request;
-  SubscriptionStreamMgr subscription_streams(stream, xpath_builder);
+  SubscriptionStreamMgr subscription_streams(stream, xpath_builder, context);
   while (stream->Read(&request)) {
     if (!request.has_subscribe()) {
       return Status(StatusCode::UNIMPLEMENTED,

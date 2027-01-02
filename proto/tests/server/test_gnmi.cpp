@@ -904,10 +904,15 @@ class TestGNMISysrepoSubscribeStream : public TestGNMISysrepo {
   }
 
   void set_mtu(unsigned int mtu, sr_change_oper_t oper = SR_OP_MODIFIED) {
+    set_iface_mtu(iface_name, mtu, oper);
+  }
+
+  void set_iface_mtu(const std::string &name, unsigned int mtu,
+                     sr_change_oper_t oper) {
     gnmi::SetRequest req;
     auto *update = req.add_update();
     GNMIPathBuilder pb(update->mutable_path());
-    pb.append("interfaces").append("interface", {{"name", iface_name}})
+    pb.append("interfaces").append("interface", {{"name", name}})
         .append("config").append("mtu");
     update->mutable_val()->set_uint_val(mtu);
 
@@ -916,7 +921,7 @@ class TestGNMISysrepoSubscribeStream : public TestGNMISysrepo {
     auto status = gnmi_stub->Set(&context, req, &rep);
     EXPECT_TRUE(status.ok());
     std::string mtu_xpath("/openconfig-interfaces:interfaces/interface");
-    mtu_xpath.append("[name='").append(iface_name).append("']/")
+    mtu_xpath.append("[name='").append(name).append("']/")
         .append("config/mtu");
     check_event({mtu_xpath, oper, std::to_string(mtu)});
   }
@@ -935,6 +940,7 @@ class TestGNMISysrepoSubscribeStream : public TestGNMISysrepo {
         return;
       }
     }
+    FAIL() << "Missing update for " << expected_xpath;
   }
 
   static Clock::duration time_diff(const Clock::time_point &t1,
@@ -1105,6 +1111,94 @@ TEST_F(TestGNMISysrepoSubscribeStreamOnChange, Default) {
     EXPECT_LT(time_diff(now, expected), 2 * refresh_interval);
     check_update(mtu_2);
   }
+}
+
+TEST_F(TestGNMISysrepoSubscribeStreamOnChange, BackToBackCommits) {
+  ASSERT_TRUE(stream->Write(req));
+  ASSERT_TRUE(stream->Read(&rep));
+  check_update();
+  ASSERT_TRUE(read_sync(stream.get()));
+
+  auto &first = ReadFuture(stream.get(), &rep);
+  set_mtu(800);
+  set_mtu(default_mtu);
+  ASSERT_EQ(first.wait_for(timeout), std::future_status::ready);
+  ASSERT_TRUE(first.get());
+  check_update(800);
+  const auto first_ts = rep.update().timestamp();
+
+  auto &second = ReadFuture(stream.get(), &rep);
+  ASSERT_EQ(second.wait_for(timeout), std::future_status::ready);
+  ASSERT_TRUE(second.get());
+  check_update();
+  EXPECT_GE(rep.update().timestamp(), first_ts);
+}
+
+TEST_F(TestGNMISysrepoSubscribeStreamOnChange, DeleteAndRecreate) {
+  subList->set_updates_only(true);
+  ASSERT_TRUE(stream->Write(req));
+  ASSERT_TRUE(read_sync(stream.get()));
+
+  auto &first = ReadFuture(stream.get(), &rep);
+  gnmi::SetRequest del;
+  *del.add_delete_() = sub->path();
+  gnmi::SetResponse result;
+  ClientContext ctx;
+  ASSERT_TRUE(gnmi_stub->Set(&ctx, del, &result).ok());
+  const std::string xpath =
+      "/openconfig-interfaces:interfaces/interface[name='eth0']/config/mtu";
+  check_event({xpath, SR_OP_DELETED, ""});
+  set_mtu(default_mtu, SR_OP_CREATED);
+
+  ASSERT_EQ(first.wait_for(timeout), std::future_status::ready);
+  ASSERT_TRUE(first.get());
+  ASSERT_TRUE(rep.has_update());
+  EXPECT_EQ(rep.update().update_size(), 0);
+  ASSERT_EQ(rep.update().delete__size(), 1);
+  EXPECT_EQ(gNMI_path_to_XPath(rep.update().prefix(), rep.update().delete_(0)),
+            xpath);
+
+  auto &second = ReadFuture(stream.get(), &rep);
+  ASSERT_EQ(second.wait_for(timeout), std::future_status::ready);
+  ASSERT_TRUE(second.get());
+  check_update();
+}
+
+TEST_F(TestGNMISysrepoSubscribeStreamOnChange, FilterByInterface) {
+  ASSERT_TRUE(stream->Write(req));
+  ASSERT_TRUE(stream->Read(&rep));
+  check_update();
+  ASSERT_TRUE(read_sync(stream.get()));
+
+  ASSERT_TRUE(create_iface("eth1").ok());
+  check_create_iface_events("eth1");
+  auto &next = ReadFuture(stream.get(), &rep);
+  set_iface_mtu("eth1", 1200, SR_OP_CREATED);
+  set_mtu(800);
+  ASSERT_EQ(next.wait_for(timeout), std::future_status::ready);
+  ASSERT_TRUE(next.get());
+  check_update(800);
+}
+
+TEST_F(TestGNMISysrepoSubscribeStreamOnChange, WildcardNewInterface) {
+  (*sub->mutable_path()->mutable_elem(1)->mutable_key())["name"] = "*";
+  ASSERT_TRUE(stream->Write(req));
+  ASSERT_TRUE(stream->Read(&rep));
+  check_update();
+  ASSERT_TRUE(read_sync(stream.get()));
+
+  ASSERT_TRUE(create_iface("eth1").ok());
+  check_create_iface_events("eth1");
+  auto &next = ReadFuture(stream.get(), &rep);
+  set_iface_mtu("eth1", 1200, SR_OP_CREATED);
+  ASSERT_EQ(next.wait_for(timeout), std::future_status::ready);
+  ASSERT_TRUE(next.get());
+  ASSERT_EQ(rep.update().update_size(), 1);
+  const auto &update = rep.update().update(0);
+  EXPECT_EQ(gNMI_path_to_XPath(rep.update().prefix(), update.path()),
+            "/openconfig-interfaces:interfaces/interface"
+            "[name='eth1']/config/mtu");
+  EXPECT_EQ(update.val().uint_val(), 1200u);
 }
 
 TEST_F(TestGNMISysrepoSubscribeStreamOnChange, UpdatesOnly) {
