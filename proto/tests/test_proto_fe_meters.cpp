@@ -29,6 +29,7 @@ namespace testing {
 namespace {
 
 using ::testing::_;
+using ::testing::Return;
 
 class DirectMeterTest : public ExactOneTest {
  protected:
@@ -354,6 +355,55 @@ TEST_F(IndirectMeterTest, WriteAndReadDefault) {
   ASSERT_EQ(1, entities.size());
   const auto &read_meter_entry = entities.Get(0).meter_entry();
   EXPECT_FALSE(read_meter_entry.has_config());
+}
+
+// when there is no index, all the meters in the array are set
+TEST_F(IndirectMeterTest, WildcardWrite) {
+  p4v1::MeterEntry meter_entry;
+  meter_entry.set_meter_id(m_id);
+
+  auto check_all = [this, &meter_entry]() {
+    p4v1::ReadResponse response;
+    p4v1::MeterEntry read_entry;
+    read_entry.set_meter_id(m_id);
+    EXPECT_CALL(*mock, meter_read(m_id, _, _)).Times(m_size);
+    EXPECT_OK(read_meter(&read_entry, &response));
+    const auto &entities = response.entities();
+    ASSERT_EQ(m_size, static_cast<size_t>(entities.size()));
+    for (size_t i = 0; i < m_size; i++) {
+      auto expected_entry = meter_entry;
+      set_index(&expected_entry, i);
+      EXPECT_PROTO_EQ(entities.Get(i).meter_entry(), expected_entry);
+    }
+  };
+
+  EXPECT_CALL(*mock, meter_set(m_id, _, _)).Times(2 * m_size);
+  meter_entry.mutable_config()->CopyFrom(make_meter_config());
+  EXPECT_OK(write_meter(&meter_entry));
+  check_all();
+
+  // no config: all the meters are reset to the default
+  meter_entry.clear_config();
+  EXPECT_OK(write_meter(&meter_entry));
+  check_all();
+}
+
+TEST_F(IndirectMeterTest, WildcardWriteError) {
+  p4v1::MeterEntry meter_entry;
+  meter_entry.set_meter_id(m_id);
+  meter_entry.mutable_config()->CopyFrom(make_meter_config());
+
+  // the write stops at the first error
+  EXPECT_CALL(*mock, meter_set(m_id, 0, _));
+  EXPECT_CALL(*mock, meter_set(m_id, 1, _))
+      .WillOnce(Return(PI_STATUS_TARGET_ERROR));
+  EXPECT_EQ(write_meter(&meter_entry), OneExpectedError(Code::UNKNOWN));
+
+  // direct meters can only be accessed with DirectMeterEntry
+  meter_entry.set_meter_id(
+      pi_p4info_meter_id_from_name(p4info, "ExactOne_meter"));
+  EXPECT_EQ(write_meter(&meter_entry),
+            OneExpectedError(Code::INVALID_ARGUMENT));
 }
 
 }  // namespace
