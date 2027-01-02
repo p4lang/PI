@@ -523,6 +523,7 @@ class P4RuntimeTest(BaseTest):
         for mbr_id in mbr_ids:
             member = ap_group.members.add()
             member.member_id = mbr_id
+            member.weight = 1
 
     def send_request_add_group(self, ap_name, grp_id, grp_size=32, mbr_ids=[]):
         req = p4runtime_pb2.WriteRequest()
@@ -540,6 +541,7 @@ class P4RuntimeTest(BaseTest):
         for mbr_id in mbr_ids:
             member = ap_group.members.add()
             member.member_id = mbr_id
+            member.weight = 1
 
     def send_request_set_group_membership(self, ap_name, grp_id, mbr_ids=[]):
         req = p4runtime_pb2.WriteRequest()
@@ -886,6 +888,48 @@ class TestAssertP4RuntimeError(unittest.TestCase):
         with self.assertRaises(ValueError):
             with P4RuntimeTest.assertP4RuntimeError(self):
                 raise ValueError("unexpected")
+
+
+class TestActionProfileGroupHelpers(unittest.TestCase):
+    def _make_helper_target(self):
+        class _FakeTest(P4RuntimeTest):
+            def __init__(self):
+                pass
+
+            def get_ap_id(self, ap_name):
+                return 17
+        return _FakeTest()
+
+    def test_add_group_sets_positive_weight(self):
+        """Test INSERT group members default to weight 1"""
+        test = self._make_helper_target()
+        req = p4runtime_pb2.WriteRequest()
+        test.push_update_add_group(req, "ap", 3, grp_size=16, mbr_ids=[7, 8])
+        self.assertEqual(len(req.updates), 1)
+        update = req.updates[0]
+        self.assertEqual(update.type, p4runtime_pb2.Update.INSERT)
+        group = update.entity.action_profile_group
+        self.assertEqual(group.action_profile_id, 17)
+        self.assertEqual(group.group_id, 3)
+        self.assertEqual(group.max_size, 16)
+        self.assertEqual(
+            [(m.member_id, m.weight) for m in group.members],
+            [(7, 1), (8, 1)])
+
+    def test_set_group_membership_sets_positive_weight(self):
+        """Test MODIFY group members default to weight 1"""
+        test = self._make_helper_target()
+        req = p4runtime_pb2.WriteRequest()
+        test.push_update_set_group_membership(req, "ap", 3, mbr_ids=[7, 9])
+        self.assertEqual(len(req.updates), 1)
+        update = req.updates[0]
+        self.assertEqual(update.type, p4runtime_pb2.Update.MODIFY)
+        group = update.entity.action_profile_group
+        self.assertEqual(group.action_profile_id, 17)
+        self.assertEqual(group.group_id, 3)
+        self.assertEqual(
+            [(m.member_id, m.weight) for m in group.members],
+            [(7, 1), (9, 1)])
 
 
 if __name__ == '__main__':
