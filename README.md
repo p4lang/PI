@@ -102,12 +102,45 @@ version of nanomsg. However, the versions above are the ones we use for
 development and CI testing. When running `configure` with `--with-proto`, the
 script will verify that Protobuf >= 3.0.0 and gRPC >= 1.3.0 are installed.
 
-## Building p4runtime.proto
+## Building with CMake
 
-To include `p4runtime.proto` in the build, please run `configure` with
-`--with-proto`.
+CMake is the primary build system for PI:
 
+```sh
+cmake -S . -B build -G Ninja
+cmake --build build
+ctest --test-dir build --output-on-failure
+[sudo] cmake --install build
 ```
+
+Key CMake options:
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `PI_WITH_FE_CPP` | `ON` | Build C++ frontend (`libpifecpp`) |
+| `PI_WITH_PROTO` | `ON` | Build P4Runtime protobuf/gRPC libraries, frontend, and server |
+| `PI_WITH_BMV2` | `OFF` | Build BMv2 Thrift target (`libpi_bmv2`) |
+| `PI_WITH_SYSREPO` | `OFF` | Enable sysrepo gNMI service implementation |
+| `PI_ENABLE_WERROR` | `OFF` | Treat compiler warnings as errors |
+| `PI_ENABLE_TESTS` | `ON` | Build and register unit tests with CTest |
+| `PI_ENABLE_EXAMPLES` | `ON` | Build example programs |
+| `PI_PYTHON_INSTALL_DIR` | *(auto)* | Install path for generated Python protobuf/gRPC modules |
+
+Formatting utility targets (`check-format` and `format`) are also available when
+`clang-format` is installed:
+
+```sh
+cmake --build build --target check-format
+```
+
+## Building with Autotools (Deprecated)
+
+> **Deprecated:** The autotools build system is deprecated in favor of CMake and
+> will be removed in a future release.
+
+To build with autotools (including `p4runtime.proto`):
+
+```sh
 ./autogen.sh
 ./configure --with-proto
 make

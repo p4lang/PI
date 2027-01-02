@@ -7,6 +7,7 @@ dnl SPDX-License-Identifier: Apache-2.0
 
 AC_PREREQ([2.68])
 AC_INIT([PI], [0.1], [antonin@barefootnetworks.com])
+AC_MSG_WARN([The autotools build system is deprecated and will be removed in a future release. Please migrate to CMake.])
 AC_CONFIG_AUX_DIR([.])
 AM_INIT_AUTOMAKE([foreign subdir-objects])
 AC_CONFIG_HEADERS([config.h])
@@ -227,6 +228,8 @@ AS_IF([test "x$CXX" = x && test "$want_bmv2" = no && test "$want_fe_cpp" = no], 
   AS_ECHO("No C++ compiler detected but you are fine")
 ])
 
+AS_ECHO("")
+AS_ECHO("WARNING: The autotools build system is deprecated; please migrate to CMake.")
 AS_ECHO("")
 AS_ECHO("Features recap ......................................")
 AS_ECHO("Compile for bmv2 ............................. : $want_bmv2")
