@@ -24,7 +24,7 @@ target_include_directories(pigrpcserver
 )
 target_link_libraries(pigrpcserver
   PUBLIC pifeproto piprotogrpc piprotobuf
-  PRIVATE $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pi_serverconfig>,pi_serverconfig> Boost::headers Threads::Threads
+  PRIVATE pi_serverconfig Boost::headers Threads::Threads
 )
 if(BOOST_SYSTEM_LIBRARY)
   target_link_libraries(pigrpcserver PRIVATE "${BOOST_SYSTEM_LIBRARY}")

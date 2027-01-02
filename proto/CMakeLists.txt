@@ -67,7 +67,7 @@ foreach(_rel IN LISTS PI_PROTO_REL_FILES)
   set(_cpp_dep "${PI_PROTO_DEP_OUT}/${_dir}/${_stem}.cpp.d")
 
   add_custom_command(
-    OUTPUT "${_pb_cc}" "${_pb_h}" "${_grpc_cc}" "${_grpc_h}"
+    OUTPUT "${_grpc_cc}" "${_grpc_h}" "${_pb_cc}" "${_pb_h}"
     COMMAND "${PROTOC_EXECUTABLE}"
       "${_src}"
       ${PI_PROTOFLAGS}
@@ -148,8 +148,13 @@ if(GRPC_PYTHON_PLUGIN)
       else()
         set(_pi_py_pkgdir "site-packages")
       endif()
+      if(_pi_py_pkgdir STREQUAL "dist-packages" AND CMAKE_INSTALL_PREFIX STREQUAL "/usr")
+        set(_pi_py_dest "lib/python3/dist-packages")
+      else()
+        set(_pi_py_dest "lib/python${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}/${_pi_py_pkgdir}")
+      endif()
       install(DIRECTORY "${PI_PROTO_PY_OUT}/"
-        DESTINATION "${CMAKE_INSTALL_LIBDIR}/python${Python3_VERSION_MAJOR}.${Python3_VERSION_MINOR}/${_pi_py_pkgdir}"
+        DESTINATION "${_pi_py_dest}"
         FILES_MATCHING PATTERN "*.py"
       )
     endif()

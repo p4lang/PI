@@ -54,9 +54,9 @@ target_include_directories(pip4info PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(pip4info
   PUBLIC pi_headers
   PRIVATE
-    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:picjson>,picjson>
-    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pitoolkit>,pitoolkit>
-    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:piutils>,piutils>
+    picjson
+    pitoolkit
+    piutils
     $<BUILD_INTERFACE:pi_uthash>
     m
 )
@@ -69,8 +69,8 @@ target_include_directories(pi PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(pi
   PUBLIC pip4info
   PRIVATE
-    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:piutils>,piutils>
-    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pitoolkit>,pitoolkit>
+    piutils
+    pitoolkit
     $<BUILD_INTERFACE:pi_uthash>
     Threads::Threads
 )
@@ -82,7 +82,7 @@ pi_configure_library(pifegeneric)
 target_include_directories(pifegeneric PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(pifegeneric
   PUBLIC pi_headers
-  PRIVATE $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pitoolkit>,pitoolkit>
+  PRIVATE pitoolkit
 )
 target_compile_definitions(pifegeneric PRIVATE PI_LOG_ON)
 pi_enable_warnings(pifegeneric)
@@ -97,9 +97,9 @@ target_include_directories(piall PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(piall
   PUBLIC pi_headers
   PRIVATE
-    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:picjson>,picjson>
-    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:piutils>,piutils>
-    $<IF:$<BOOL:${BUILD_SHARED_LIBS}>,$<BUILD_INTERFACE:pitoolkit>,pitoolkit>
+    picjson
+    piutils
+    pitoolkit
     $<BUILD_INTERFACE:pi_uthash>
     m
     Threads::Threads

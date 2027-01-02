@@ -55,11 +55,19 @@ jobs:
         run: |
           docker run -w /PI pi bash -c \
             'uv run ./proto/ptf/base_test.py'
+      - name: Verify Ninja no-op rebuild
+        run: |
+          docker run -w /PI pi bash -c '
+            set -e
+            out=$(ninja -C build -n)
+            echo "$out"
+            grep -qx "ninja: no work to do." <<<"$out"
+          '
       - name: Run tests
         run: |
           docker run -w /PI pi bash -c \
             'ctest --test-dir build --output-on-failure -j2'
-      - name: Test external CMake consumer (3 modes)
+      - name: Test external CMake consumer (3 modes + staged static)
         run: |
           docker run -w /PI pi bash -c '
             set -e
@@ -74,6 +82,15 @@ jobs:
               cmake --build /tmp/pi-consumer-$mode -j2
               /tmp/pi-consumer-$mode/pi_consumer
             done
+            echo "=== Consumer mode: find_package (staged static) ==="
+            cmake -S . -B /tmp/pi-static -G Ninja -DBUILD_SHARED_LIBS=OFF -DPI_WITH_PROTO=OFF -DPI_ENABLE_TESTS=OFF -DPI_ENABLE_EXAMPLES=OFF
+            cmake --build /tmp/pi-static -j2
+            cmake --install /tmp/pi-static --prefix /tmp/pi-stage-static
+            cmake -S tests/cmake_consumer -B /tmp/pi-consumer-static -G Ninja \
+              -DPI_CONSUME_MODE=find_package \
+              -DCMAKE_PREFIX_PATH=/tmp/pi-stage-static
+            cmake --build /tmp/pi-consumer-static -j2
+            /tmp/pi-consumer-static/pi_consumer
           '
 
   docker-build:
